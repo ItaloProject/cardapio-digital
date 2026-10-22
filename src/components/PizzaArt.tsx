@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { cn } from '@/lib/utils'
 
 // Gerador pseudo-aleatório determinístico: cada sabor ganha uma pizza "diferente"
@@ -32,60 +32,83 @@ interface Props {
   recheio?: number
 }
 
-// Pizza em traço e chapado preto e branco, no estilo da logo Muvo.
-// Preto = tinta (fill-foreground), branco = papel (fill-card): a leitura fica de pizza, não de placa de Petri.
 export function PizzaArt({ seed = 1, className, recheio = 1 }: Props) {
+  const uid = useId().replace(/:/g, '')
   const { pep, folhas, azeitonas, queijo } = useMemo(() => {
     const rand = mulberry32(seed)
+    const pepperoni = espalhar(rand, 8 + Math.round(recheio * 2), 66, 24)
     return {
-      pep: espalhar(rand, 6 + Math.round(recheio * 2), 60, 28),
-      folhas: espalhar(rand, 4, 64, 30).map((p) => ({ ...p, rot: rand() * 360 })),
-      azeitonas: espalhar(rand, 4, 66, 26),
-      queijo: espalhar(rand, 6, 58, 22),
+      pep: pepperoni,
+      folhas: espalhar(rand, 5, 70, 22).map((p) => ({ ...p, rot: rand() * 360 })),
+      azeitonas: espalhar(rand, 5, 72, 18),
+      queijo: espalhar(rand, 7, 62, 16),
     }
   }, [seed, recheio])
 
   return (
-    <svg viewBox="0 0 200 200" className={cn('text-foreground', className)} aria-hidden="true">
-      {/* borda: anel escuro grosso, como a crosta */}
-      <circle cx="100" cy="100" r="96" className="fill-foreground" />
-      <circle cx="100" cy="100" r="86" className="fill-card" />
-      {/* marcas da crosta */}
-      {queijo.slice(0, 5).map((_, i) => (
-        <circle key={`c${i}`} cx={100 + Math.cos(i * 1.3) * 91} cy={100 + Math.sin(i * 1.3) * 91} r="2.4" className="fill-card" />
-      ))}
-      {/* queijo derretido: manchas claras com contorno fino */}
+    <svg viewBox="0 0 200 200" className={cn('drop-shadow-xl', className)} aria-hidden="true">
+      <defs>
+        <radialGradient id={`massa-${uid}`} cx="50%" cy="45%" r="55%">
+          <stop offset="70%" stopColor="#e4a850" />
+          <stop offset="100%" stopColor="#b9772a" />
+        </radialGradient>
+        <radialGradient id={`queijo-${uid}`} cx="50%" cy="40%" r="60%">
+          <stop offset="0%" stopColor="#fbdc82" />
+          <stop offset="100%" stopColor="#f0b941" />
+        </radialGradient>
+      </defs>
+      <circle cx="100" cy="100" r="97" fill={`url(#massa-${uid})`} />
+      <circle cx="100" cy="100" r="86" fill="#c4361f" />
+      <circle cx="100" cy="100" r="82" fill={`url(#queijo-${uid})`} />
       {queijo.map((p, i) => (
-        <ellipse
+        <ellipse key={i} cx={p.x} cy={p.y} rx={10 + p.r * 8} ry={6 + p.r * 5} fill="#fff1b8" opacity=".55" />
+      ))}
+      {pep.map((p, i) => (
+        <g key={i}>
+          <circle cx={p.x} cy={p.y} r="11.5" fill="#b3261e" />
+          <circle cx={p.x} cy={p.y} r="9" fill="#cf3a2c" />
+          <circle cx={p.x - 3} cy={p.y - 2} r="1.6" fill="#8e1a14" opacity=".7" />
+          <circle cx={p.x + 3} cy={p.y + 3} r="1.4" fill="#8e1a14" opacity=".7" />
+        </g>
+      ))}
+      {azeitonas.map((p, i) => (
+        <g key={i}>
+          <circle cx={p.x} cy={p.y} r="5.5" fill="#2b2a2a" />
+          <circle cx={p.x} cy={p.y} r="2.2" fill="#f0b941" />
+        </g>
+      ))}
+      {folhas.map((p, i) => (
+        <path
           key={i}
-          cx={p.x}
-          cy={p.y}
-          rx={9 + p.r * 7}
-          ry={6 + p.r * 4}
-          className="fill-card stroke-foreground"
-          strokeWidth="1.2"
+          d="M0 0 C 6 -9 16 -9 20 0 C 16 9 6 9 0 0 Z"
+          fill="#3f8f45"
+          transform={`translate(${p.x - 10} ${p.y}) rotate(${p.rot} 10 0)`}
         />
       ))}
-      {/* pepperoni: discos escuros com brilho */}
-      {pep.map((p, i) => (
-        <g key={`p${i}`}>
-          <circle cx={p.x} cy={p.y} r="11" className="fill-foreground" />
-          <circle cx={p.x - 3} cy={p.y - 3} r="2.4" className="fill-card" />
-        </g>
+      {[0, 45, 90, 135].map((a) => (
+        <line
+          key={a}
+          x1="100"
+          y1="100"
+          x2={100 + Math.cos((a * Math.PI) / 180) * 98}
+          y2={100 + Math.sin((a * Math.PI) / 180) * 98}
+          stroke="#000"
+          strokeOpacity=".16"
+          strokeWidth="1.2"
+          transform="translate(0 0)"
+        />
       ))}
-      {/* azeitonas: anel preto com miolo branco */}
-      {azeitonas.map((p, i) => (
-        <g key={`a${i}`}>
-          <circle cx={p.x} cy={p.y} r="6" className="fill-foreground" />
-          <circle cx={p.x} cy={p.y} r="2.4" className="fill-card" />
-        </g>
-      ))}
-      {/* manjericão: folha com nervura */}
-      {folhas.map((p, i) => (
-        <g key={`f${i}`} transform={`translate(${p.x} ${p.y}) rotate(${p.rot})`}>
-          <path d="M-11 0 C -5 -10 5 -10 11 0 C 5 10 -5 10 -11 0 Z" className="fill-card stroke-foreground" strokeWidth="2" />
-          <line x1="-9" y1="0" x2="9" y2="0" className="stroke-foreground" strokeWidth="1.4" />
-        </g>
+      {[0, 45, 90, 135].map((a) => (
+        <line
+          key={`b${a}`}
+          x1="100"
+          y1="100"
+          x2={100 - Math.cos((a * Math.PI) / 180) * 98}
+          y2={100 - Math.sin((a * Math.PI) / 180) * 98}
+          stroke="#000"
+          strokeOpacity=".16"
+          strokeWidth="1.2"
+        />
       ))}
     </svg>
   )
