@@ -1,0 +1,36 @@
+{
+  "nome": "Bella Massa",
+  "slogan": "Pizza artesanal com massa de fermentação lenta e ingredientes selecionados.",
+  "logo": "/logo-pizza.png",
+  "whatsapp": "5511999999999",
+  "telefone": "(11) 99999-9999",
+  "endereco": "Rua das Flores, 123 - Centro",
+  "instagram": "bellamassa",
+
+  "horarios": [
+    { "dias": [2, 3, 4, 0], "abre": "18:00", "fecha": "23:00" },
+    { "dias": [5, 6], "abre": "18:00", "fecha": "00:30" }
+  ],
+
+  "avisos": [
+    "🔥 Terça é dia de pizza grande com 20% off",
+    "🛵 Entrega grátis acima de R$ 80",
+    "🥤 Refrigerante 2L grátis na compra de 2 pizzas gigantes"
+  ],
+
+  "tema": {
+    "cor": "#d62d20",
+    "modo": "auto"
+  },
+
+  "pedidos": {
+    "ativo": true,
+    "modos": ["entrega", "retirada", "mesa"],
+    "taxaEntrega": 6,
+    "pedidoMinimo": 30,
+    "tempoEntrega": "40-60 min",
+    "tempoRetirada": "25-35 min",
+    "pagamentos": ["Pix", "Dinheiro", "Cartão de crédito", "Cartão de débito"],
+    "chavePix": "bellamassa@email.com"
+  }
+}

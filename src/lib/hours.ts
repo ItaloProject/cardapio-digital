@@ -1,0 +1,83 @@
+import type { Horario } from '@/types'
+
+const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+export const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+
+const SEMANA = 7 * 1440
+
+function minutos(hhmm: string) {
+  const [h, m] = hhmm.split(':').map(Number)
+  return h * 60 + (m || 0)
+}
+
+interface Janela {
+  inicio: number
+  fim: number
+  fecha: string
+  abre: string
+}
+
+function janelas(horarios: Horario[]): Janela[] {
+  const lista: Janela[] = []
+  for (const h of horarios) {
+    const abre = minutos(h.abre)
+    let fecha = minutos(h.fecha)
+    if (fecha <= abre) fecha += 1440 // passa da meia-noite
+    for (const d of h.dias) {
+      lista.push({ inicio: d * 1440 + abre, fim: d * 1440 + fecha, abre: h.abre, fecha: h.fecha })
+    }
+  }
+  return lista
+}
+
+export interface StatusLoja {
+  aberto: boolean
+  texto: string
+}
+
+export function statusAgora(horarios: Horario[], agora = new Date()): StatusLoja {
+  if (!horarios.length) return { aberto: true, texto: 'Aberto' }
+  const t = agora.getDay() * 1440 + agora.getHours() * 60 + agora.getMinutes()
+  const lista = janelas(horarios)
+
+  for (const j of lista) {
+    for (const offset of [0, SEMANA]) {
+      if (t + offset >= j.inicio && t + offset < j.fim) {
+        return { aberto: true, texto: `Aberto agora · até ${j.fecha}` }
+      }
+    }
+  }
+
+  let melhor: { delta: number; janela: Janela } | null = null
+  for (const j of lista) {
+    let delta = j.inicio - t
+    if (delta <= 0) delta += SEMANA
+    if (!melhor || delta < melhor.delta) melhor = { delta, janela: j }
+  }
+  if (!melhor) return { aberto: false, texto: 'Fechado' }
+
+  const diaAbertura = Math.floor(((t + melhor.delta) % SEMANA) / 1440)
+  const hoje = agora.getDay()
+  const quando =
+    diaAbertura === hoje && melhor.delta < 1440
+      ? 'hoje'
+      : diaAbertura === (hoje + 1) % 7
+        ? 'amanhã'
+        : DIAS[diaAbertura]
+  return { aberto: false, texto: `Fechado · abre ${quando} às ${melhor.janela.abre}` }
+}
+
+/** Resumo para o rodapé: "Ter a Dom · 18:00 às 23:00" */
+export function resumoHorarios(horarios: Horario[]) {
+  return horarios.map((h) => {
+    const dias = [...h.dias].sort((a, b) => a - b)
+    const seguidos = dias.every((d, i) => i === 0 || d === dias[i - 1] + 1)
+    const rotulo =
+      dias.length === 1
+        ? DIAS_CURTOS[dias[0]]
+        : seguidos && dias.length > 2
+          ? `${DIAS_CURTOS[dias[0]]} a ${DIAS_CURTOS[dias[dias.length - 1]]}`
+          : dias.map((d) => DIAS_CURTOS[d]).join(', ')
+    return { dias: rotulo, horas: `${h.abre} às ${h.fecha}` }
+  })
+}

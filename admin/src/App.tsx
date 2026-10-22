@@ -1,0 +1,342 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Check, Clock, Eye, Loader2, Plus, Rocket, Store, Truck, UtensilsCrossed, X } from 'lucide-react'
+import { api, type Dados, type ResumoCliente } from './api'
+import { Previa } from './Previa'
+import { Atendimento } from './sections/Atendimento'
+import { CardapioEditor } from './sections/Cardapio'
+import { Horarios } from './sections/Horarios'
+import { Loja } from './sections/Loja'
+import { Publicar } from './sections/Publicar'
+import { Botao, Campo, cn, entrada, slugify } from './ui'
+
+type Aba = 'loja' | 'horarios' | 'atendimento' | 'cardapio' | 'publicar'
+
+const ABAS: { id: Aba; rotulo: string; icone: typeof Store }[] = [
+  { id: 'loja', rotulo: 'Loja', icone: Store },
+  { id: 'horarios', rotulo: 'Horários', icone: Clock },
+  { id: 'atendimento', rotulo: 'Atendimento', icone: Truck },
+  { id: 'cardapio', rotulo: 'Cardápio', icone: UtensilsCrossed },
+  { id: 'publicar', rotulo: 'Publicar', icone: Rocket },
+]
+
+type Estado = 'salvo' | 'pendente' | 'salvando' | 'erro'
+
+function lembrar(chave: string, valor?: string) {
+  try {
+    if (valor === undefined) return localStorage.getItem(chave)
+    localStorage.setItem(chave, valor)
+  } catch {
+    /* ignora */
+  }
+  return null
+}
+
+function NovaPizzaria({ clientes, onFechar, onCriar }: { clientes: ResumoCliente[]; onFechar: () => void; onCriar: (slug: string) => void }) {
+  const [nome, setNome] = useState('')
+  const [slug, setSlug] = useState('')
+  const [editouSlug, setEditouSlug] = useState(false)
+  const [copiarDe, setCopiarDe] = useState('exemplo')
+  const [limpar, setLimpar] = useState(true)
+  const [erro, setErro] = useState('')
+  const [criando, setCriando] = useState(false)
+
+  const slugFinal = editouSlug ? slug : slugify(nome)
+
+  async function criar() {
+    setErro('')
+    if (!nome.trim() || !slugFinal) return setErro('Informe o nome da pizzaria.')
+    setCriando(true)
+    try {
+      await api.criar(slugFinal, copiarDe)
+      const atual = await api.carregar(slugFinal)
+      const novo: Dados = {
+        pizzaria: { ...atual.pizzaria, nome: nome.trim(), whatsapp: '', telefone: '', endereco: '', instagram: '', pedidos: { ...atual.pizzaria.pedidos, chavePix: '' } },
+        cardapio: limpar ? { ...atual.cardapio, categorias: [] } : atual.cardapio,
+      }
+      await api.salvar(slugFinal, novo)
+      onCriar(slugFinal)
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Falha ao criar')
+      setCriando(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onFechar}>
+      <form
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={(e) => {
+          e.preventDefault()
+          criar()
+        }}
+        className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-2xl"
+      >
+        <div className="flex items-start justify-between">
+          <div>
+            <h2 className="text-xl font-extrabold">Nova pizzaria</h2>
+            <p className="text-sm text-stone-500">Cria uma pasta própria para esta empresa.</p>
+          </div>
+          <button type="button" onClick={onFechar} aria-label="Fechar" className="rounded-lg p-1 hover:bg-stone-100">
+            <X className="size-5" />
+          </button>
+        </div>
+        <Campo rotulo="Nome da pizzaria">
+          <input autoFocus value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex: Pizzaria do Zé" className={entrada} />
+        </Campo>
+        <Campo rotulo="Código da pasta" dica="Só letras minúsculas, números e hífen. Não dá para mudar depois.">
+          <input
+            value={slugFinal}
+            onChange={(e) => {
+              setEditouSlug(true)
+              setSlug(slugify(e.target.value))
+            }}
+            className={cn(entrada, 'font-mono')}
+          />
+        </Campo>
+        <Campo rotulo="Começar a partir de">
+          <select value={copiarDe} onChange={(e) => setCopiarDe(e.target.value)} className={entrada}>
+            {clientes.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.nome} {c.slug === 'exemplo' ? '(modelo)' : ''}
+              </option>
+            ))}
+          </select>
+        </Campo>
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={limpar} onChange={(e) => setLimpar(e.target.checked)} className="size-4 accent-[#d9480f]" />
+          Começar com o cardápio vazio (mantém tamanhos, bordas e adicionais)
+        </label>
+        {erro && <p className="text-sm font-semibold text-red-600">{erro}</p>}
+        <div className="flex justify-end gap-2 pt-1">
+          <Botao onClick={onFechar}>Cancelar</Botao>
+          <Botao type="submit" variante="primario" disabled={criando}>
+            {criando && <Loader2 className="size-4 animate-spin" />} Criar
+          </Botao>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+export default function App() {
+  const [clientes, setClientes] = useState<ResumoCliente[]>([])
+  const [slug, setSlug] = useState<string | null>(null)
+  const [dados, setDados] = useState<Dados | null>(null)
+  const [aba, setAba] = useState<Aba>('loja')
+  const [estado, setEstado] = useState<Estado>('salvo')
+  const [previaUrl, setPreviaUrl] = useState<string | null>(null)
+  const [previaCarregando, setPreviaCarregando] = useState(false)
+  const [previaMovel, setPreviaMovel] = useState(false)
+  const [novaAberta, setNovaAberta] = useState(false)
+  const [erro, setErro] = useState('')
+
+  const sujo = useRef(false)
+  const timer = useRef<number>(0)
+  const dadosRef = useRef<Dados | null>(null)
+  const slugRef = useRef<string | null>(null)
+
+  const atualizarLista = useCallback(async () => setClientes(await api.clientes()), [])
+
+  const salvarAgora = useCallback(async () => {
+    window.clearTimeout(timer.current)
+    if (!sujo.current || !slugRef.current || !dadosRef.current) return
+    sujo.current = false
+    setEstado('salvando')
+    try {
+      await api.salvar(slugRef.current, dadosRef.current)
+      setEstado(sujo.current ? 'pendente' : 'salvo')
+      atualizarLista()
+    } catch {
+      sujo.current = true
+      setEstado('erro')
+    }
+  }, [atualizarLista])
+
+  const alterar = useCallback(
+    (novo: Dados) => {
+      dadosRef.current = novo
+      sujo.current = true
+      setDados(novo)
+      setEstado('pendente')
+      window.clearTimeout(timer.current)
+      timer.current = window.setTimeout(salvarAgora, 600)
+    },
+    [salvarAgora],
+  )
+
+  const abrir = useCallback(
+    async (alvo: string) => {
+      await salvarAgora()
+      setErro('')
+      setDados(null)
+      setPreviaUrl(null)
+      slugRef.current = alvo
+      setSlug(alvo)
+      lembrar('painel:cliente', alvo)
+      try {
+        const d = await api.carregar(alvo)
+        dadosRef.current = { pizzaria: d.pizzaria, cardapio: d.cardapio }
+        setDados(dadosRef.current)
+        setEstado('salvo')
+      } catch (e) {
+        setErro(e instanceof Error ? e.message : 'Falha ao abrir')
+        return
+      }
+      setPreviaCarregando(true)
+      api
+        .previa(alvo)
+        .then((r) => slugRef.current === alvo && setPreviaUrl(r.url))
+        .catch(() => undefined)
+        .finally(() => setPreviaCarregando(false))
+    },
+    [salvarAgora],
+  )
+
+  useEffect(() => {
+    api
+      .clientes()
+      .then((lista) => {
+        setClientes(lista)
+        const salvo = lembrar('painel:cliente')
+        const inicial = lista.find((c) => c.slug === salvo)?.slug ?? lista[0]?.slug
+        if (inicial) abrir(inicial)
+      })
+      .catch((e) => setErro(String(e)))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    const aviso = (e: BeforeUnloadEvent) => {
+      if (sujo.current) e.preventDefault()
+    }
+    window.addEventListener('beforeunload', aviso)
+    return () => window.removeEventListener('beforeunload', aviso)
+  }, [])
+
+  const atual = clientes.find((c) => c.slug === slug)
+
+  return (
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-40 border-b border-stone-200 bg-white/90 backdrop-blur">
+        <div className="mx-auto flex max-w-[1700px] flex-wrap items-center gap-3 px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-9 place-items-center rounded-xl bg-acc text-lg text-white">🍕</span>
+            <div className="leading-tight">
+              <p className="text-sm font-extrabold">Painel do Cardápio</p>
+              <p className="text-xs text-stone-500">Administração de pizzarias</p>
+            </div>
+          </div>
+
+          <div className="ml-2 flex items-center gap-2">
+            <span className="size-3 rounded-full" style={{ background: atual?.cor ?? '#ccc' }} />
+            <select
+              value={slug ?? ''}
+              onChange={(e) => abrir(e.target.value)}
+              className="h-10 max-w-64 rounded-lg border border-stone-300 bg-white px-3 text-sm font-bold outline-none focus:border-acc"
+              aria-label="Pizzaria"
+            >
+              {clientes.map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.nome}
+                  {c.slug === 'exemplo' ? ' (modelo)' : ''}
+                </option>
+              ))}
+            </select>
+            <Botao onClick={() => setNovaAberta(true)}>
+              <Plus className="size-4" /> Nova pizzaria
+            </Botao>
+          </div>
+
+          <div className="ml-auto flex items-center gap-3 text-sm font-semibold text-stone-500">
+            {estado === 'salvo' && (
+              <span className="flex items-center gap-1.5 text-green-700">
+                <Check className="size-4" /> Salvo
+              </span>
+            )}
+            {(estado === 'pendente' || estado === 'salvando') && (
+              <span className="flex items-center gap-1.5">
+                <Loader2 className="size-4 animate-spin" /> Salvando…
+              </span>
+            )}
+            {estado === 'erro' && <span className="text-red-600">Erro ao salvar</span>}
+            <Botao className="xl:hidden" onClick={() => setPreviaMovel(true)}>
+              <Eye className="size-4" /> Prévia
+            </Botao>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto grid max-w-[1700px] gap-6 px-4 py-6 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)_26rem]">
+        <nav className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 lg:sticky lg:top-24 lg:mx-0 lg:h-fit lg:flex-col lg:px-0">
+          {ABAS.map(({ id, rotulo, icone: Icone }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setAba(id)}
+              className={cn(
+                'flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-sm font-bold transition',
+                aba === id ? 'bg-acc text-white shadow-sm' : 'text-stone-700 hover:bg-stone-200/70',
+              )}
+            >
+              <Icone className="size-[18px]" />
+              {rotulo}
+            </button>
+          ))}
+        </nav>
+
+        <main className="min-w-0 pb-24">
+          {erro && <p className="rounded-xl bg-red-50 p-4 font-semibold text-red-700">{erro}</p>}
+          {!dados && !erro && (
+            <div className="grid h-64 place-items-center text-stone-500">
+              <Loader2 className="size-6 animate-spin" />
+            </div>
+          )}
+          {dados && slug && (
+            <>
+              <h1 className="mb-5 text-2xl font-extrabold">{ABAS.find((a) => a.id === aba)?.rotulo}</h1>
+              {aba === 'loja' && <Loja slug={slug} pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
+              {aba === 'horarios' && <Horarios pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
+              {aba === 'atendimento' && <Atendimento pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
+              {aba === 'cardapio' && <CardapioEditor slug={slug} cardapio={dados.cardapio} onChange={(cardapio) => alterar({ ...dados, cardapio })} />}
+              {aba === 'publicar' && <Publicar slug={slug} dados={dados} aoPublicar={salvarAgora} />}
+            </>
+          )}
+        </main>
+
+        <aside className="hidden xl:block">
+          <div className="sticky top-24 h-[calc(100dvh-8rem)]">
+            <Previa url={previaUrl} carregando={previaCarregando} />
+          </div>
+        </aside>
+      </div>
+
+      {previaMovel && (
+        <div className="fixed inset-0 z-50 bg-stone-100 p-4 xl:hidden">
+          <div className="mx-auto flex h-full max-w-md flex-col">
+            <div className="mb-3 flex justify-end">
+              <Botao onClick={() => setPreviaMovel(false)}>
+                <X className="size-4" /> Fechar prévia
+              </Botao>
+            </div>
+            <div className="min-h-0 flex-1">
+              <Previa url={previaUrl} carregando={previaCarregando} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {novaAberta && (
+        <NovaPizzaria
+          clientes={clientes}
+          onFechar={() => setNovaAberta(false)}
+          onCriar={async (novo) => {
+            setNovaAberta(false)
+            await atualizarLista()
+            await abrir(novo)
+            setAba('loja')
+          }}
+        />
+      )}
+    </div>
+  )
+}

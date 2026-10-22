@@ -1,0 +1,25 @@
+# Dependências e builds
+node_modules
+dist
+dist-ssr
+
+# Logs
+logs
+*.log
+
+# Configurações locais e segredos
+*.local
+.env
+.env.*
+.wrangler
+
+# Ferramentas locais
+.claude
+.impeccable
+
+# Editores
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo

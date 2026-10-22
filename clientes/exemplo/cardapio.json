@@ -1,0 +1,232 @@
+{
+  "tamanhos": [
+    { "id": "P", "nome": "Broto", "detalhe": "4 fatias" },
+    { "id": "M", "nome": "Média", "detalhe": "6 fatias" },
+    { "id": "G", "nome": "Grande", "detalhe": "8 fatias" },
+    { "id": "GG", "nome": "Gigante", "detalhe": "12 fatias" }
+  ],
+
+  "bordas": [
+    { "nome": "Sem borda recheada", "preco": 0 },
+    { "nome": "Catupiry", "preco": 8 },
+    { "nome": "Cheddar", "preco": 8 },
+    { "nome": "Chocolate", "preco": 10 }
+  ],
+
+  "adicionais": [
+    { "nome": "Bacon", "preco": 6 },
+    { "nome": "Queijo extra", "preco": 6 },
+    { "nome": "Catupiry extra", "preco": 5 },
+    { "nome": "Azeitona extra", "preco": 3 }
+  ],
+
+  "categorias": [
+    {
+      "id": "tradicionais",
+      "nome": "Tradicionais",
+      "emoji": "🍕",
+      "descricao": "Os clássicos que nunca saem de moda",
+      "pizza": true,
+      "itens": [
+        {
+          "id": "mussarela",
+          "nome": "Mussarela",
+          "descricao": "Molho de tomate artesanal, mussarela, azeitonas e orégano",
+          "preco": { "P": 32, "M": 48, "G": 62, "GG": 74 }
+        },
+        {
+          "id": "calabresa",
+          "nome": "Calabresa",
+          "descricao": "Calabresa fatiada, cebola, mussarela e azeitonas",
+          "preco": { "P": 34, "M": 50, "G": 64, "GG": 76 },
+          "tags": ["mais-pedida"]
+        },
+        {
+          "id": "portuguesa",
+          "nome": "Portuguesa",
+          "descricao": "Presunto, ovos, cebola, ervilha, pimentão, mussarela e azeitonas",
+          "preco": { "P": 36, "M": 52, "G": 66, "GG": 78 }
+        },
+        {
+          "id": "margherita",
+          "nome": "Margherita",
+          "descricao": "Mussarela de búfala, tomate fresco, manjericão e azeite",
+          "preco": { "P": 36, "M": 52, "G": 66, "GG": 78 },
+          "tags": ["vegetariana"]
+        },
+        {
+          "id": "napolitana",
+          "nome": "Napolitana",
+          "descricao": "Mussarela, rodelas de tomate, parmesão e orégano",
+          "preco": { "P": 34, "M": 50, "G": 64, "GG": 76 },
+          "tags": ["vegetariana"]
+        },
+        {
+          "id": "frango-catupiry",
+          "nome": "Frango com Catupiry",
+          "descricao": "Frango desfiado temperado, catupiry cremoso e milho",
+          "preco": { "P": 38, "M": 54, "G": 68, "GG": 80 },
+          "tags": ["mais-pedida"]
+        },
+        {
+          "id": "quatro-queijos",
+          "nome": "Quatro Queijos",
+          "descricao": "Mussarela, provolone, parmesão e gorgonzola",
+          "preco": { "P": 40, "M": 58, "G": 72, "GG": 86 },
+          "tags": ["vegetariana"]
+        },
+        {
+          "id": "atum",
+          "nome": "Atum",
+          "descricao": "Atum sólido, cebola, mussarela e azeitonas",
+          "preco": { "P": 38, "M": 54, "G": 68, "GG": 80 },
+          "indisponivel": true
+        }
+      ]
+    },
+    {
+      "id": "especiais",
+      "nome": "Especiais",
+      "emoji": "⭐",
+      "descricao": "Receitas da casa, feitas com ingredientes premium",
+      "pizza": true,
+      "itens": [
+        {
+          "id": "bella-massa",
+          "nome": "Bella Massa",
+          "descricao": "Molho pomodoro, mussarela de búfala, tomate seco, rúcula e lascas de parmesão",
+          "preco": { "P": 44, "M": 64, "G": 80, "GG": 96 },
+          "tags": ["novo"]
+        },
+        {
+          "id": "calabresa-acebolada-mel",
+          "nome": "Calabresa com Mel Picante",
+          "descricao": "Calabresa artesanal, cebola caramelizada, pimenta calabresa e fio de mel",
+          "preco": { "P": 42, "M": 60, "G": 76, "GG": 92 },
+          "tags": ["picante", "novo"]
+        },
+        {
+          "id": "carne-seca",
+          "nome": "Carne Seca com Cream Cheese",
+          "descricao": "Carne seca desfiada, cream cheese, cebola roxa e mussarela",
+          "preco": { "P": 46, "M": 66, "G": 84, "GG": 100 },
+          "tags": ["mais-pedida"]
+        },
+        {
+          "id": "pepperoni",
+          "nome": "Pepperoni",
+          "descricao": "Generosa cobertura de pepperoni, mussarela e pimenta biquinho",
+          "preco": { "P": 44, "M": 64, "G": 80, "GG": 96 },
+          "tags": ["picante"]
+        },
+        {
+          "id": "parma",
+          "nome": "Parma e Rúcula",
+          "descricao": "Presunto de Parma, rúcula fresca, tomate cereja e parmesão",
+          "preco": { "P": 48, "M": 68, "G": 86, "GG": 104 }
+        },
+        {
+          "id": "vegana",
+          "nome": "Vegana da Horta",
+          "descricao": "Queijo vegetal, abobrinha grelhada, berinjela, pimentão e cogumelos",
+          "preco": { "P": 42, "M": 60, "G": 76, "GG": 90 },
+          "tags": ["vegetariana"]
+        }
+      ]
+    },
+    {
+      "id": "doces",
+      "nome": "Doces",
+      "emoji": "🍫",
+      "descricao": "Para fechar a noite com chave de ouro",
+      "pizza": true,
+      "itens": [
+        {
+          "id": "chocolate",
+          "nome": "Chocolate com Morango",
+          "descricao": "Chocolate ao leite cremoso e morangos frescos",
+          "preco": { "P": 36, "M": 52, "G": 66, "GG": 78 },
+          "tags": ["mais-pedida", "vegetariana"]
+        },
+        {
+          "id": "banana-canela",
+          "nome": "Banana com Canela",
+          "descricao": "Banana caramelizada, açúcar, canela e leite condensado",
+          "preco": { "P": 34, "M": 48, "G": 62, "GG": 74 },
+          "tags": ["vegetariana"]
+        },
+        {
+          "id": "romeu-julieta",
+          "nome": "Romeu e Julieta",
+          "descricao": "Mussarela e goiabada cremosa",
+          "preco": { "P": 34, "M": 48, "G": 62, "GG": 74 },
+          "tags": ["vegetariana"]
+        },
+        {
+          "id": "prestigio",
+          "nome": "Prestígio",
+          "descricao": "Chocolate, coco ralado e leite condensado",
+          "preco": { "P": 36, "M": 52, "G": 66, "GG": 78 },
+          "tags": ["vegetariana"]
+        }
+      ]
+    },
+    {
+      "id": "bebidas",
+      "nome": "Bebidas",
+      "emoji": "🥤",
+      "itens": [
+        {
+          "id": "refri-lata",
+          "nome": "Refrigerante Lata",
+          "descricao": "Coca-Cola, Guaraná ou Fanta · 350ml",
+          "preco": 6
+        },
+        {
+          "id": "refri-2l",
+          "nome": "Refrigerante 2 Litros",
+          "descricao": "Coca-Cola, Guaraná ou Fanta",
+          "preco": 14
+        },
+        {
+          "id": "suco",
+          "nome": "Suco Natural",
+          "descricao": "Laranja, limão, maracujá ou abacaxi com hortelã",
+          "preco": { "Copo 400ml": 9, "Jarra 1L": 18 }
+        },
+        {
+          "id": "agua",
+          "nome": "Água Mineral",
+          "descricao": "Com ou sem gás · 500ml",
+          "preco": 4
+        },
+        {
+          "id": "cerveja",
+          "nome": "Cerveja Long Neck",
+          "descricao": "Heineken ou Stella Artois · 330ml",
+          "preco": 12
+        }
+      ]
+    },
+    {
+      "id": "sobremesas",
+      "nome": "Sobremesas",
+      "emoji": "🍰",
+      "itens": [
+        {
+          "id": "petit-gateau",
+          "nome": "Petit Gâteau",
+          "descricao": "Bolinho de chocolate com sorvete de creme",
+          "preco": 22,
+          "tags": ["novo"]
+        },
+        {
+          "id": "brownie",
+          "nome": "Brownie com Sorvete",
+          "descricao": "Brownie caseiro com bola de sorvete e calda de chocolate",
+          "preco": 18
+        }
+      ]
+    }
+  ]
+}

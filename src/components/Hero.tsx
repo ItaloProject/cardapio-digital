@@ -1,0 +1,155 @@
+import { useEffect, useState } from 'react'
+import { motion } from 'motion/react'
+import { Bike, ShoppingBag } from 'lucide-react'
+import { BlurReveal } from '@/components/spell/blur-reveal'
+import { ShimmerText } from '@/components/spell/shimmer-text'
+import { WordsStagger } from '@/components/spell/words-stagger'
+import { ThemeToggle } from '@/components/ThemeToggle'
+import { pizzaria } from '@/lib/data'
+import { statusAgora } from '@/lib/hours'
+import { asset, brl } from '@/lib/utils'
+
+// Mesmo degradê do fundo do vídeo (amostrado do quadro): mais claro no alto, mais escuro embaixo.
+// Gradiente puro, sem repetição, então não aparecem faixas nem emendas.
+const FUNDO_TOPO = `
+  radial-gradient(120% 90% at 35% 0%, rgba(184,57,52,0.9) 0%, rgba(184,57,52,0) 70%),
+  linear-gradient(to bottom, #a82b29 0%, #9c2222 45%, #6e0b0e 100%)
+`
+
+
+function Chip({ icone, children, href }: { icone: React.ReactNode; children: React.ReactNode; href?: string }) {
+  const classe =
+    'inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-[13px] font-medium text-white backdrop-blur transition hover:bg-white/25'
+  return href ? (
+    <a href={href} target="_blank" rel="noreferrer" className={classe}>
+      {icone}
+      {children}
+    </a>
+  ) : (
+    <span className={classe}>
+      {icone}
+      {children}
+    </span>
+  )
+}
+
+interface Props {
+  escuro: boolean
+  alternarTema: () => void
+}
+
+export function Hero({ escuro, alternarTema }: Props) {
+  const [status, setStatus] = useState(() => statusAgora(pizzaria.horarios))
+  useEffect(() => {
+    const id = setInterval(() => setStatus(statusAgora(pizzaria.horarios)), 30_000)
+    return () => clearInterval(id)
+  }, [])
+
+  const { pedidos } = pizzaria
+
+  return (
+    <header
+      className="relative isolate overflow-hidden text-white"
+      style={{ background: FUNDO_TOPO }}
+    >
+      {/* manchas de luz animadas */}
+      <motion.div
+        aria-hidden
+        className="absolute -left-24 -top-24 -z-10 size-72 rounded-full bg-white/15 blur-3xl"
+        animate={{ x: [0, 40, 0], y: [0, 30, 0] }}
+        transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      <motion.div
+        aria-hidden
+        className="absolute -bottom-32 right-10 -z-10 size-80 rounded-full bg-black/25 blur-3xl"
+        animate={{ x: [0, -30, 0], y: [0, -20, 0] }}
+        transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+      />
+
+      <div className="mx-auto max-w-6xl px-4 pb-6 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 sm:pb-14 lg:px-8">
+        <div className="relative flex flex-col items-center sm:static sm:flex-row sm:items-start">
+          {/* pizza girando: no celular fica grande e centralizada, com o nome sobreposto; no computador flutua à direita */}
+          {/* o posicionamento fica no contêiner, e a animação no interior, para o centro vertical não ser sobrescrito */}
+          <div
+            aria-hidden
+            className="pointer-events-none relative -mb-12 w-[min(52vw,13rem)] sm:absolute sm:-right-10 sm:top-1/2 sm:mb-0 sm:w-[22rem] sm:-translate-y-1/2 sm:-z-10 lg:right-16 lg:w-[26rem]"
+          >
+          <motion.div
+            className="size-full"
+            initial={{ scale: 0.6, rotate: -40 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {/* WebM com transparência; o MP4 é o reserva para navegadores sem suporte */}
+            <video
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="auto"
+              poster={asset('videos/poster-pizza.webp')}
+              className="aspect-square w-full drop-shadow-[0_30px_30px_rgba(0,0,0,0.35)]"
+            >
+              <source src={asset('videos/pizza-girando.webm')} type="video/webm" />
+              <source src={asset('videos/pizza-girando.mp4')} type="video/mp4" />
+            </video>
+          </motion.div>
+          </div>
+          <ThemeToggle escuro={escuro} alternar={alternarTema} className="absolute right-0 top-0 bg-white/15 text-white backdrop-blur hover:bg-white/25 sm:static sm:ml-auto" />
+        </div>
+
+        <div className="relative z-10 mx-auto mt-2 flex max-w-xl flex-col items-center text-center sm:mx-0 sm:mt-10 sm:items-start sm:text-left">
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-bold shadow-lg shadow-black/10"
+          >
+            <span className={`size-2.5 rounded-full ${status.aberto ? 'live-dot bg-ok' : 'bg-red-500'}`} />
+            {status.aberto ? (
+              <ShimmerText variant="green" delay={3}>
+                {status.texto}
+              </ShimmerText>
+            ) : (
+              <span className="text-neutral-700">{status.texto}</span>
+            )}
+          </motion.div>
+
+          <BlurReveal as="h1" delay={0.25} className="mt-4 font-display text-5xl font-extrabold leading-[1.02] tracking-tight sm:text-7xl">
+            {pizzaria.nome}
+          </BlurReveal>
+
+          <WordsStagger delay={0.9} stagger={0.045} className="mt-4 max-w-md justify-center text-base leading-relaxed text-white/90 sm:justify-start sm:text-lg">
+            {pizzaria.slogan}
+          </WordsStagger>
+
+          <motion.div
+            className="mt-4 flex flex-wrap justify-center gap-2 sm:mt-6 sm:justify-start"
+            initial="oculto"
+            animate="visivel"
+            transition={{ staggerChildren: 0.07, delayChildren: 1.4 }}
+          >
+            {[
+              pedidos.ativo && pedidos.modos.includes('entrega') && (
+                <Chip key="e" icone={<Bike className="size-4" />}>
+                  {pedidos.tempoEntrega} · {pedidos.taxaEntrega > 0 ? brl(pedidos.taxaEntrega) : 'Entrega grátis'}
+                </Chip>
+              ),
+              pedidos.ativo && pedidos.modos.includes('retirada') && (
+                <Chip key="r" icone={<ShoppingBag className="size-4" />}>
+                  Retirada {pedidos.tempoRetirada}
+                </Chip>
+              ),
+            ]
+              .filter(Boolean)
+              .map((chip, i) => (
+                <motion.div key={i} variants={{ oculto: { opacity: 0, y: 12 }, visivel: { opacity: 1, y: 0 } }}>
+                  {chip}
+                </motion.div>
+              ))}
+          </motion.div>
+        </div>
+      </div>
+    </header>
+  )
+}
