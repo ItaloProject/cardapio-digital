@@ -1,6 +1,5 @@
 import { motion } from 'motion/react'
 import { Plus } from 'lucide-react'
-import { TiltCard } from '@/components/spell/tilt-card'
 import { PopButton } from '@/components/spell/pop-button'
 import { PizzaArt } from '@/components/PizzaArt'
 import { TagBadge } from '@/components/TagBadge'
@@ -64,7 +63,8 @@ export function ItemCard({ item, categoria, indice, onAbrir, onRapido }: Props) 
       viewport={{ once: true, margin: '0px 0px -40px 0px' }}
       transition={{ duration: 0.45, delay: Math.min(indice, 3) * 0.06, ease: [0.22, 1, 0.36, 1] }}
     >
-      <TiltCard tiltLimit={3} scale={1.012} effect="gravitate" className="rounded-3xl border border-line bg-card shadow-sm shadow-black/[0.03]">
+      {/* cartão sem inclinação 3D: a inclinação fazia o clique cair em outro elemento em alguns navegadores */}
+      <div className="rounded-3xl border border-line bg-card shadow-sm shadow-black/[0.03]">
         <motion.div initial="repouso" whileHover="ativo" className={cn('flex gap-3 p-3', indisponivel && 'opacity-60')}>
           <button
             type="button"
@@ -132,7 +132,7 @@ export function ItemCard({ item, categoria, indice, onAbrir, onRapido }: Props) 
             )}
           </div>
         </motion.div>
-      </TiltCard>
+      </div>
     </motion.div>
   )
 }
