@@ -42,7 +42,7 @@ function manifestoPizzaria(): Plugin {
         scope: './',
         display: 'standalone',
         lang: 'pt-BR',
-        background_color: '#fbf6ee',
+        background_color: '#f5f5f3',
         theme_color: pizzaria.tema.cor,
         icons: icones,
       }
