@@ -51,7 +51,7 @@ export function PizzaArt({ seed = 1, className, recheio = 1 }: Props) {
       <circle cx="100" cy="100" r="96" className="fill-foreground" />
       <circle cx="100" cy="100" r="86" className="fill-card" />
       {/* marcas da crosta */}
-      {queijo.slice(0, 5).map((p, i) => (
+      {queijo.slice(0, 5).map((_, i) => (
         <circle key={`c${i}`} cx={100 + Math.cos(i * 1.3) * 91} cy={100 + Math.sin(i * 1.3) * 91} r="2.4" className="fill-card" />
       ))}
       {/* queijo derretido: manchas claras com contorno fino */}
