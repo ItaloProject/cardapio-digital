@@ -70,7 +70,7 @@ export function Hero({ escuro, alternarTema }: Props) {
       <div className="mx-auto max-w-6xl px-4 pb-6 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 sm:pb-14 lg:px-8">
         <div className="relative flex flex-col items-center sm:static sm:flex-row sm:items-start">
           {/* logo da marca Muvo: canto superior esquerdo */}
-          <div className="absolute left-0 top-0 grid size-16 place-items-center sm:static sm:size-20">
+          <div className="absolute left-0 top-0 grid size-20 place-items-center sm:static sm:size-24">
             <img src={muvoLogo} alt="Muvo" className="size-full object-contain" />
           </div>
           {/* pizza girando: no celular fica grande e centralizada, com o nome sobreposto; no computador flutua à direita */}
