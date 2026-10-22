@@ -41,7 +41,7 @@ Cardápio digital para pizzarias, com pedido enviado direto ao WhatsApp da loja.
 ## Brand Commitments
 
 - Cada pizzaria define o próprio nome, logo, cor da marca e tema claro/escuro. O visual do modelo ("Bella Massa") é provisório e não deve ser tratado como identidade fixa.
-- O projeto não tem identidade própria fixa; a marca da agência não aparece no cardápio das pizzarias.
+- A marca da agência, Muvo (logo do personagem), aparece no topo do cardápio, decisão do dono do projeto. Cada pizzaria continua com nome, cor e cardápio próprios.
 
 ## Evidence on Hand
 
