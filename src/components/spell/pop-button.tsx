@@ -45,7 +45,7 @@ const PopButton = React.forwardRef<HTMLButtonElement, PopButtonProps>(
     const Comp = asChild ? Slot : "button";
 
     const baseClasses =
-      "font-pop inline-flex select-none transition-all items-center justify-center whitespace-nowrap rounded-xl ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 text-primary-foreground active:border-b-2 active:scale-y-95 border-x-2 border-t-2 border-b-4 origin-bottom";
+      "font-pop inline-flex select-none transition-all items-center justify-center whitespace-nowrap rounded-xl ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 text-primary-foreground transition-transform active:scale-95 shadow-sm";
 
     const colors: Record<Color, string> = {
       default:
