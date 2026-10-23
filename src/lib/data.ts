@@ -3,8 +3,24 @@ import cardapioJson from '@cliente/cardapio.json'
 import type { Cardapio, Categoria, Item, Pizzaria, Variante } from '@/types'
 
 export const CLIENTE = __CLIENTE__
+// Começam com os dados do build (JSON da pasta do cliente) e são atualizados com os do Supabase.
 export const pizzaria = pizzariaJson as unknown as Pizzaria
 export const cardapio = cardapioJson as unknown as Cardapio
+
+function substituir<T extends object>(alvo: T, novo: T) {
+  for (const chave of Object.keys(alvo)) delete (alvo as Record<string, unknown>)[chave]
+  Object.assign(alvo, novo)
+}
+
+/** Troca os dados em uso. Retorna true se algo mudou (a tela precisa ser redesenhada). */
+export function aplicarDados(dados: { pizzaria: Pizzaria; cardapio: Cardapio }) {
+  const mudou = JSON.stringify([pizzaria, cardapio]) !== JSON.stringify([dados.pizzaria, dados.cardapio])
+  if (mudou) {
+    substituir(pizzaria, dados.pizzaria)
+    substituir(cardapio, dados.cardapio)
+  }
+  return mudou
+}
 
 /** Preços do item como lista (ordenada pelos tamanhos quando for pizza) */
 export function variantesDe(item: Item, categoria: Categoria): Variante[] {
