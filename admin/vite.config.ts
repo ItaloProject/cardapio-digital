@@ -2,16 +2,17 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import { fileURLToPath } from 'node:url'
-import { painelApi } from './api.ts'
 
-const pasta = fileURLToPath(new URL('.', import.meta.url)).replace(/[\\/]$/, '')
-const raiz = fileURLToPath(new URL('..', import.meta.url)).replace(/[\\/]$/, '')
+const pasta = fileURLToPath(new URL('.', import.meta.url)).replace(/[\/]$/, '')
+const raiz = fileURLToPath(new URL('..', import.meta.url)).replace(/[\/]$/, '')
 
-// Painel de administração (bun run admin)
+// Painel de administração online (Supabase). Dev: bun run admin. Build: bun run build:painel
 export default defineConfig({
   root: pasta,
+  base: './',
   publicDir: false,
-  plugins: [react(), tailwindcss(), painelApi()],
+  plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': `${raiz}/src` } },
+  build: { outDir: `${raiz}/dist/painel`, emptyOutDir: true },
   server: { host: '127.0.0.1', port: 5174, strictPort: true, fs: { allow: [raiz] } },
 })

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react'
-import { CLIENTE } from '@/lib/data'
+import { SLUG } from '@/lib/data'
 
 export interface LinhaCarrinho {
   id: string
@@ -18,7 +18,7 @@ type Acao =
   | { tipo: 'remover'; id: string }
   | { tipo: 'limpar' }
 
-const CHAVE = `cardapio:${CLIENTE}:carrinho`
+const CHAVE = `cardapio:${SLUG}:carrinho`
 
 function reducer(estado: LinhaCarrinho[], acao: Acao): LinhaCarrinho[] {
   switch (acao.tipo) {

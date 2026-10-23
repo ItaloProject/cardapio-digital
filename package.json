@@ -9,10 +9,12 @@
     "preview": "bun scripts/cli.ts preview",
     "novo": "bun scripts/cli.ts novo",
     "typecheck": "tsc -b",
-    "admin": "bun scripts/cli.ts admin"
+    "admin": "bun scripts/cli.ts admin",
+    "build:painel": "vite build --config admin/vite.config.ts"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",
+    "@supabase/supabase-js": "^2.118.0",
     "@tailwindcss/vite": "^4.3.3",
     "clsx": "^2.1.1",
     "lucide-react": "^1.61.0",

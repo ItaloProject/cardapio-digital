@@ -211,7 +211,7 @@ export function Imagem({
     }
   }
 
-  const src = valor ? `/api/clientes/${slug}/arquivo?c=${encodeURIComponent(valor)}` : undefined
+  const src = valor ? valor : undefined
 
   return (
     <div>

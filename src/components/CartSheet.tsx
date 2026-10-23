@@ -5,12 +5,12 @@ import { Sheet } from '@/components/Sheet'
 import { Stepper } from '@/components/Stepper'
 import { PopButton } from '@/components/spell/pop-button'
 import { useCarrinho } from '@/context/cart'
-import { CLIENTE, pizzaria } from '@/lib/data'
+import { SLUG, pizzaria } from '@/lib/data'
 import { linkWhatsApp, montarMensagem, ROTULO_MODO, type DadosPedido } from '@/lib/whatsapp'
 import { brl, cn, popVerde } from '@/lib/utils'
 import type { ModoAtendimento } from '@/types'
 
-const CHAVE = `cardapio:${CLIENTE}:dados`
+const CHAVE = `cardapio:${SLUG}:dados`
 const ICONE_MODO = { entrega: Bike, retirada: Store, mesa: UtensilsCrossed }
 
 function dadosIniciais(): DadosPedido {

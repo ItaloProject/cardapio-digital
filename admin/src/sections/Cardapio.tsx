@@ -253,7 +253,7 @@ function ItemEditor({ slug, item, categoria, tamanhos, primeiro, ultimo, abrirIn
       <div className="flex items-center gap-2 p-2">
         <button type="button" onClick={() => setAberto(!aberto)} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1 text-left">
           <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-acc-soft text-xl">
-            {item.imagem ? <img src={`/api/clientes/${slug}/arquivo?c=${encodeURIComponent(item.imagem)}`} alt="" className="size-full object-cover" /> : categoria.emoji}
+            {item.imagem ? <img src={item.imagem} alt="" className="size-full object-cover" /> : categoria.emoji}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-extrabold">{item.nome || 'Sem nome'}</span>

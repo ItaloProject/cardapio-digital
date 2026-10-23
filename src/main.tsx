@@ -3,11 +3,11 @@ import { createRoot } from 'react-dom/client'
 import { MotionConfig } from 'motion/react'
 import App from '@/App'
 import { CarrinhoProvider } from '@/context/cart'
-import { aplicarDados, CLIENTE } from '@/lib/data'
+import { aplicarDados, CLIENTE, SLUG } from '@/lib/data'
 import { buscarPizzaria, dadosValidos, type DadosPizzaria } from '@/lib/supabase'
 import './index.css'
 
-const CHAVE_CACHE = `cardapio:${CLIENTE}:menu`
+const CHAVE_CACHE = `cardapio:${SLUG}:menu`
 
 function lerCache(): DadosPizzaria | null {
   try {
@@ -19,29 +19,42 @@ function lerCache(): DadosPizzaria | null {
   }
 }
 
-// Mostra logo o último cardápio conhecido (cache ou build) e atualiza com o do Supabase em seguida.
+// Dados do build só valem para a pizzaria do build. Para outra loja (?loja=), só mostra depois de carregar.
 const cache = lerCache()
+const dadosDoBuild = SLUG === CLIENTE
 if (cache) aplicarDados(cache)
 
 function Raiz() {
   const [versao, setVersao] = useState(0)
+  const [pronto, setPronto] = useState(Boolean(cache) || dadosDoBuild)
+  const [naoEncontrado, setNaoEncontrado] = useState(false)
 
   useEffect(() => {
     let ativo = true
-    buscarPizzaria(CLIENTE).then((dados) => {
-      if (!ativo || !dados) return
-      try {
-        localStorage.setItem(CHAVE_CACHE, JSON.stringify(dados))
-      } catch {
-        /* sem armazenamento: tudo bem */
+    buscarPizzaria(SLUG).then((dados) => {
+      if (!ativo) return
+      if (dados) {
+        try {
+          localStorage.setItem(CHAVE_CACHE, JSON.stringify(dados))
+        } catch {
+          /* sem armazenamento: tudo bem */
+        }
+        if (aplicarDados(dados)) setVersao((v) => v + 1)
       }
-      if (aplicarDados(dados)) setVersao((v) => v + 1)
+      if (!dados && !cache && !dadosDoBuild) setNaoEncontrado(true)
+      setPronto(true)
     })
     return () => {
       ativo = false
     }
   }, [])
 
+  if (naoEncontrado) {
+    return <div className="grid h-dvh place-items-center p-6 text-center text-stone-600">Cardápio não encontrado.</div>
+  }
+  if (!pronto) {
+    return <div className="grid h-dvh place-items-center text-stone-500">Carregando cardápio…</div>
+  }
   return <App key={versao} />
 }
 

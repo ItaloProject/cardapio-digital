@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, Clock, Eye, Loader2, Plus, Rocket, Store, Truck, UtensilsCrossed, X } from 'lucide-react'
+import { Check, Clock, Eye, LogOut, Loader2, Plus, Rocket, Store, Truck, UtensilsCrossed, X } from 'lucide-react'
 import { api, type Dados, type ResumoCliente } from './api'
+import { Login } from './Login'
 import { Previa } from './Previa'
 import { Atendimento } from './sections/Atendimento'
 import { CardapioEditor } from './sections/Cardapio'
@@ -118,14 +119,14 @@ function NovaPizzaria({ clientes, onFechar, onCriar }: { clientes: ResumoCliente
   )
 }
 
-export default function App() {
+function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; onSair: () => void }) {
   const [clientes, setClientes] = useState<ResumoCliente[]>([])
   const [slug, setSlug] = useState<string | null>(null)
   const [dados, setDados] = useState<Dados | null>(null)
   const [aba, setAba] = useState<Aba>('loja')
   const [estado, setEstado] = useState<Estado>('salvo')
   const [previaUrl, setPreviaUrl] = useState<string | null>(null)
-  const [previaCarregando, setPreviaCarregando] = useState(false)
+  const previaCarregando = false
   const [previaMovel, setPreviaMovel] = useState(false)
   const [novaAberta, setNovaAberta] = useState(false)
   const [erro, setErro] = useState('')
@@ -182,12 +183,7 @@ export default function App() {
         setErro(e instanceof Error ? e.message : 'Falha ao abrir')
         return
       }
-      setPreviaCarregando(true)
-      api
-        .previa(alvo)
-        .then((r) => slugRef.current === alvo && setPreviaUrl(r.url))
-        .catch(() => undefined)
-        .finally(() => setPreviaCarregando(false))
+      setPreviaUrl(api.urlPublica(alvo))
     },
     [salvarAgora],
   )
@@ -242,9 +238,11 @@ export default function App() {
                 </option>
               ))}
             </select>
-            <Botao onClick={() => setNovaAberta(true)}>
-              <Plus className="size-4" /> Nova pizzaria
-            </Botao>
+            {admin && (
+              <Botao onClick={() => setNovaAberta(true)}>
+                <Plus className="size-4" /> Nova pizzaria
+              </Botao>
+            )}
           </div>
 
           <div className="ml-auto flex items-center gap-3 text-sm font-semibold text-stone-500">
@@ -262,6 +260,10 @@ export default function App() {
             <Botao className="xl:hidden" onClick={() => setPreviaMovel(true)}>
               <Eye className="size-4" /> Prévia
             </Botao>
+            <span className="hidden text-xs text-stone-400 md:inline">{usuario}</span>
+            <button type="button" onClick={onSair} aria-label="Sair" title="Sair" className="grid size-9 place-items-center rounded-lg text-stone-500 hover:bg-stone-200/70">
+              <LogOut className="size-4" />
+            </button>
           </div>
         </div>
       </header>
@@ -298,7 +300,7 @@ export default function App() {
               {aba === 'horarios' && <Horarios pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
               {aba === 'atendimento' && <Atendimento pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
               {aba === 'cardapio' && <CardapioEditor slug={slug} cardapio={dados.cardapio} onChange={(cardapio) => alterar({ ...dados, cardapio })} />}
-              {aba === 'publicar' && <Publicar slug={slug} dados={dados} aoPublicar={salvarAgora} />}
+              {aba === 'publicar' && <Publicar slug={slug} />}
             </>
           )}
         </main>
@@ -338,5 +340,58 @@ export default function App() {
         />
       )}
     </div>
+  )
+}
+
+export default function App() {
+  const [sessao, setSessao] = useState<{ usuario: string; admin: boolean } | null>(null)
+  const [verificando, setVerificando] = useState(true)
+
+  useEffect(() => {
+    let ativo = true
+    ;(async () => {
+      const email = await api.usuario()
+      if (!email) {
+        if (ativo) setVerificando(false)
+        return
+      }
+      const admin = await api.ehAdmin()
+      if (ativo) {
+        setSessao({ usuario: email, admin })
+        setVerificando(false)
+      }
+    })()
+    return () => {
+      ativo = false
+    }
+  }, [])
+
+  if (verificando) {
+    return (
+      <div className="grid h-dvh place-items-center text-stone-500">
+        <Loader2 className="size-6 animate-spin" />
+      </div>
+    )
+  }
+
+  if (!sessao) {
+    return (
+      <Login
+        onEntrou={async (email) => {
+          setSessao({ usuario: email, admin: await api.ehAdmin() })
+        }}
+      />
+    )
+  }
+
+  return (
+    <Painel
+      usuario={sessao.usuario}
+      admin={sessao.admin}
+      onSair={async () => {
+        await api.sair()
+        setSessao(null)
+      }}
+    />
   )
 }

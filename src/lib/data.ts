@@ -56,3 +56,14 @@ export const TAGS = {
   novo: { rotulo: 'Novidade', emoji: '✨' },
   promocao: { rotulo: 'Promoção', emoji: '🏷️' },
 } as const
+
+/** Pizzaria exibida: ?loja=<slug> na URL, ou a do build (cliente) se não houver parâmetro válido. */
+export const SLUG = (() => {
+  try {
+    const loja = new URLSearchParams(window.location.search).get('loja')
+    if (loja && /^[a-z0-9][a-z0-9-]{0,48}$/.test(loja)) return loja
+  } catch {
+    /* sem acesso à URL: usa o build */
+  }
+  return CLIENTE
+})()
