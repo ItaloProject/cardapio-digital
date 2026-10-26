@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, Clock, Eye, LogOut, Loader2, Plus, Rocket, Store, Truck, UtensilsCrossed, X } from 'lucide-react'
-import { api, type Dados, type ResumoCliente } from './api'
+import { Check, ClipboardList, Clock, Eye, LogOut, Loader2, Plus, Rocket, Store, Truck, UtensilsCrossed, X } from 'lucide-react'
+import { api, lerSessao, type Dados, type ResumoCliente, type Sessao } from './api'
 import { Login } from './Login'
 import { Previa } from './Previa'
 import { Atendimento } from './sections/Atendimento'
 import { CardapioEditor } from './sections/Cardapio'
 import { Horarios } from './sections/Horarios'
 import { Loja } from './sections/Loja'
+import { Pedidos } from './sections/Pedidos'
 import { Publicar } from './sections/Publicar'
 import { Botao, Campo, cn, entrada, slugify } from './ui'
 
-type Aba = 'loja' | 'horarios' | 'atendimento' | 'cardapio' | 'publicar'
+type Aba = 'loja' | 'pedidos' | 'horarios' | 'atendimento' | 'cardapio' | 'publicar'
 
 const ABAS: { id: Aba; rotulo: string; icone: typeof Store }[] = [
   { id: 'loja', rotulo: 'Loja', icone: Store },
+  { id: 'pedidos', rotulo: 'Pedidos', icone: ClipboardList },
   { id: 'horarios', rotulo: 'Horários', icone: Clock },
   { id: 'atendimento', rotulo: 'Atendimento', icone: Truck },
   { id: 'cardapio', rotulo: 'Cardápio', icone: UtensilsCrossed },
@@ -297,7 +299,8 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
             <>
               <h1 className="mb-5 text-2xl font-extrabold">{ABAS.find((a) => a.id === aba)?.rotulo}</h1>
               {aba === 'loja' && <Loja slug={slug} pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
-              {aba === 'horarios' && <Horarios pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
+              {aba === 'pedidos' && slug && <Pedidos slug={slug} />}
+              {aba === 'horarios' &&<Horarios pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
               {aba === 'atendimento' && <Atendimento pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
               {aba === 'cardapio' && <CardapioEditor slug={slug} cardapio={dados.cardapio} onChange={(cardapio) => alterar({ ...dados, cardapio })} />}
               {aba === 'publicar' && <Publicar slug={slug} />}
@@ -344,52 +347,18 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
 }
 
 export default function App() {
-  const [sessao, setSessao] = useState<{ usuario: string; admin: boolean } | null>(null)
-  const [verificando, setVerificando] = useState(true)
-
-  useEffect(() => {
-    let ativo = true
-    ;(async () => {
-      const email = await api.usuario()
-      if (!email) {
-        if (ativo) setVerificando(false)
-        return
-      }
-      const admin = await api.ehAdmin()
-      if (ativo) {
-        setSessao({ usuario: email, admin })
-        setVerificando(false)
-      }
-    })()
-    return () => {
-      ativo = false
-    }
-  }, [])
-
-  if (verificando) {
-    return (
-      <div className="grid h-dvh place-items-center text-stone-500">
-        <Loader2 className="size-6 animate-spin" />
-      </div>
-    )
-  }
+  const [sessao, setSessao] = useState<Sessao | null>(() => lerSessao())
 
   if (!sessao) {
-    return (
-      <Login
-        onEntrou={async (email) => {
-          setSessao({ usuario: email, admin: await api.ehAdmin() })
-        }}
-      />
-    )
+    return <Login onEntrou={(s) => setSessao(s)} />
   }
 
   return (
     <Painel
-      usuario={sessao.usuario}
-      admin={sessao.admin}
-      onSair={async () => {
-        await api.sair()
+      usuario={sessao.name}
+      admin={sessao.isAdmin}
+      onSair={() => {
+        api.sair()
         setSessao(null)
       }}
     />

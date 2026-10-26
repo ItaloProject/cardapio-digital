@@ -1,0 +1,224 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Bike, Check, Loader2, Phone, RefreshCw, Store, UtensilsCrossed } from 'lucide-react'
+import { api, type Pedido, type StatusPedido } from '../api'
+import { Botao, Cartao, cn } from '../ui'
+
+const INTERVALO_MS = 30000
+
+const MODO: Record<Pedido['modo'], { rotulo: string; icone: typeof Bike }> = {
+  entrega: { rotulo: 'Entrega', icone: Bike },
+  retirada: { rotulo: 'Retirada', icone: Store },
+  mesa: { rotulo: 'Mesa', icone: UtensilsCrossed },
+}
+
+const STATUS: Record<StatusPedido, { rotulo: string; classe: string }> = {
+  recebido: { rotulo: 'Recebido', classe: 'bg-amber-100 text-amber-800' },
+  preparo: { rotulo: 'Em preparo', classe: 'bg-sky-100 text-sky-800' },
+  entrega: { rotulo: 'Saiu para entrega', classe: 'bg-violet-100 text-violet-800' },
+  concluido: { rotulo: 'Concluído', classe: 'bg-green-100 text-green-800' },
+  cancelado: { rotulo: 'Cancelado', classe: 'bg-stone-200 text-stone-600' },
+}
+
+const FILTROS = [
+  { id: 'todos', rotulo: 'Todos', status: null },
+  { id: 'novos', rotulo: 'Novos', status: ['recebido'] },
+  { id: 'andamento', rotulo: 'Em andamento', status: ['preparo', 'entrega'] },
+  { id: 'finalizados', rotulo: 'Finalizados', status: ['concluido', 'cancelado'] },
+] as const
+
+type Filtro = (typeof FILTROS)[number]['id']
+
+/** Próximos passos possíveis a partir do status atual */
+function proximos(p: Pedido): { status: StatusPedido; rotulo: string }[] {
+  if (p.status === 'recebido') return [{ status: 'preparo', rotulo: 'Iniciar preparo' }, { status: 'cancelado', rotulo: 'Cancelar' }]
+  if (p.status === 'preparo') {
+    return p.modo === 'entrega'
+      ? [{ status: 'entrega', rotulo: 'Saiu para entrega' }, { status: 'cancelado', rotulo: 'Cancelar' }]
+      : [{ status: 'concluido', rotulo: 'Entregue' }, { status: 'cancelado', rotulo: 'Cancelar' }]
+  }
+  if (p.status === 'entrega') return [{ status: 'concluido', rotulo: 'Entregue' }]
+  return []
+}
+
+const dinheiro = (v: string | number) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const horario = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+const soNumeros = (t: string) => t.replace(/\D/g, '')
+
+export function Pedidos({ slug }: { slug: string }) {
+  const [pedidos, setPedidos] = useState<Pedido[]>([])
+  const [filtro, setFiltro] = useState<Filtro>('novos')
+  const [carregando, setCarregando] = useState(true)
+  const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null)
+  const [trocando, setTrocando] = useState<string | null>(null)
+  const [erro, setErro] = useState('')
+
+  const carregar = useCallback(async () => {
+    try {
+      setPedidos(await api.pedidos(slug))
+      setAtualizadoEm(new Date())
+      setErro('')
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Falha ao carregar pedidos')
+    } finally {
+      setCarregando(false)
+    }
+  }, [slug])
+
+  useEffect(() => {
+    setCarregando(true)
+    carregar()
+    const timer = window.setInterval(carregar, INTERVALO_MS)
+    return () => window.clearInterval(timer)
+  }, [carregar])
+
+  async function mudar(p: Pedido, status: StatusPedido) {
+    setTrocando(p.id)
+    setErro('')
+    try {
+      await api.mudarStatus(p.id, status)
+      setPedidos((lista) => lista.map((x) => (x.id === p.id ? { ...x, status } : x)))
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível mudar o status')
+    } finally {
+      setTrocando(null)
+    }
+  }
+
+  const grupo = FILTROS.find((f) => f.id === filtro)?.status
+  const visiveis = grupo ? pedidos.filter((p) => (grupo as readonly string[]).includes(p.status)) : pedidos
+  const novos = pedidos.filter((p) => p.status === 'recebido').length
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {FILTROS.map((f) => (
+          <button
+            key={f.id}
+            onClick={() => setFiltro(f.id)}
+            className={cn(
+              'h-9 rounded-full px-4 text-sm font-bold transition',
+              filtro === f.id ? 'bg-acc text-white' : 'bg-white text-stone-700 ring-1 ring-stone-200 hover:bg-stone-50',
+            )}
+          >
+            {f.rotulo}
+            {f.id === 'novos' && novos > 0 && <span className="ml-1.5 rounded-full bg-white/25 px-1.5 text-xs">{novos}</span>}
+          </button>
+        ))}
+        <div className="ml-auto flex items-center gap-3 text-sm text-stone-500">
+          {atualizadoEm && <span>Atualizado {atualizadoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>}
+          <Botao onClick={() => carregar()} variante="fantasma" aria-label="Atualizar pedidos">
+            <RefreshCw className="size-4" />
+          </Botao>
+        </div>
+      </div>
+
+      {erro && <p className="text-sm font-semibold text-red-600">{erro}</p>}
+
+      {carregando ? (
+        <p className="flex items-center gap-2 text-stone-500">
+          <Loader2 className="size-4 animate-spin" /> Carregando pedidos…
+        </p>
+      ) : visiveis.length === 0 ? (
+        <Cartao>
+          <p className="py-6 text-center text-stone-500">Nenhum pedido aqui ainda. Os pedidos feitos pelo cardápio aparecem sozinhos.</p>
+        </Cartao>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {visiveis.map((p) => (
+            <PedidoCard key={p.id} pedido={p} ocupado={trocando === p.id} onMudar={(s) => mudar(p, s)} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PedidoCard({ pedido: p, ocupado, onMudar }: { pedido: Pedido; ocupado: boolean; onMudar: (s: StatusPedido) => void }) {
+  const modo = MODO[p.modo]
+  const Icone = modo.icone
+  const status = STATUS[p.status]
+  const fone = soNumeros(p.cliente.telefone)
+  const taxa = Number(p.taxa)
+
+  return (
+    <Cartao className="flex flex-col gap-4">
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-lg font-extrabold">Pedido #{p.numero}</p>
+          <p className="text-sm text-stone-500">{horario(p.criado_em)}</p>
+        </div>
+        <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold', status.classe)}>{status.rotulo}</span>
+      </header>
+
+      <div className="space-y-1 text-sm">
+        <p className="flex items-center gap-2 font-bold">
+          <Icone className="size-4 text-acc" /> {modo.rotulo}
+          {p.modo === 'mesa' && p.cliente.mesa && <span>· mesa {p.cliente.mesa}</span>}
+        </p>
+        <p className="font-semibold">{p.cliente.nome}</p>
+        {fone && (
+          <a href={`https://wa.me/55${fone}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-acc hover:underline">
+            <Phone className="size-3.5" /> {p.cliente.telefone}
+          </a>
+        )}
+        {p.modo === 'entrega' && p.cliente.endereco && (
+          <p className="text-stone-700">
+            {p.cliente.endereco}
+            {p.cliente.referencia && <span className="block text-stone-500">Ref.: {p.cliente.referencia}</span>}
+          </p>
+        )}
+      </div>
+
+      <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200 text-sm">
+        {p.itens.map((i, idx) => (
+          <li key={idx} className="px-3 py-2">
+            <p className="font-semibold">
+              {i.qtd}× {i.nome}
+              {i.variante ? ` (${i.variante})` : ''}
+            </p>
+            {i.detalhes.length > 0 && <p className="text-xs text-stone-500">{i.detalhes.join(' · ')}</p>}
+            {i.obs && <p className="text-xs italic text-stone-600">Obs.: {i.obs}</p>}
+          </li>
+        ))}
+      </ul>
+
+      <div className="space-y-1 text-sm">
+        <div className="flex justify-between text-stone-500">
+          <span>Subtotal</span>
+          <span className="tabular-nums">{dinheiro(p.subtotal)}</span>
+        </div>
+        {p.modo === 'entrega' && (
+          <div className="flex justify-between text-stone-500">
+            <span>Taxa de entrega</span>
+            <span className="tabular-nums">{taxa > 0 ? dinheiro(taxa) : 'Grátis'}</span>
+          </div>
+        )}
+        <div className="flex justify-between font-extrabold">
+          <span>Total</span>
+          <span className="tabular-nums">{dinheiro(p.total)}</span>
+        </div>
+        <p className="text-stone-600">
+          Pagamento: <span className="font-semibold">{p.pagamento}</span>
+          {p.troco && <span> · troco para {p.troco}</span>}
+        </p>
+      </div>
+
+      {proximos(p).length > 0 && (
+        <div className="mt-auto flex flex-wrap gap-2 pt-1">
+          {proximos(p).map((acao) => (
+            <Botao
+              key={acao.status}
+              variante={acao.status === 'cancelado' ? 'perigo' : acao.status === 'preparo' ? 'primario' : 'padrao'}
+              disabled={ocupado}
+              onClick={() => onMudar(acao.status)}
+              className="flex-1"
+            >
+              {ocupado ? <Loader2 className="size-4 animate-spin" /> : acao.status === 'concluido' && <Check className="size-4" />}
+              {acao.rotulo}
+            </Botao>
+          ))}
+        </div>
+      )}
+    </Cartao>
+  )
+}

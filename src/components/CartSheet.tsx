@@ -6,6 +6,7 @@ import { Stepper } from '@/components/Stepper'
 import { PopButton } from '@/components/spell/pop-button'
 import { useCarrinho } from '@/context/cart'
 import { SLUG, pizzaria } from '@/lib/data'
+import { registrarPedido } from '@/lib/pedidos'
 import { linkWhatsApp, montarMensagem, ROTULO_MODO, type DadosPedido } from '@/lib/whatsapp'
 import { brl, cn, popVerde } from '@/lib/utils'
 import type { ModoAtendimento } from '@/types'
@@ -96,6 +97,7 @@ export function CartSheet({ aberto, onFechar }: Props) {
     if (temErro || !linhas.length) return
     const msg = montarMensagem(linhas, dados, taxa, total)
     window.open(linkWhatsApp(msg), '_blank', 'noopener')
+    void registrarPedido(linhas, dados, subtotal, taxa, total)
     setEnviado(true)
   }
 

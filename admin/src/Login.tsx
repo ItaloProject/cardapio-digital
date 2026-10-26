@@ -1,40 +1,23 @@
 import { useState } from 'react'
-import { Loader2, Mail } from 'lucide-react'
-import { api } from './api'
+import { Loader2, LogIn } from 'lucide-react'
+import { api, type Sessao } from './api'
 import { Botao, Campo, Texto } from './ui'
 
-/** Entrada por código enviado ao e-mail. Sem senha. */
-export function Login({ onEntrou }: { onEntrou: (email: string) => void }) {
-  const [email, setEmail] = useState('')
-  const [codigo, setCodigo] = useState('')
-  const [etapa, setEtapa] = useState<'email' | 'codigo'>('email')
+/** Entrada com o mesmo usuário e senha do Muvo. */
+export function Login({ onEntrou }: { onEntrou: (sessao: Sessao) => void }) {
+  const [usuario, setUsuario] = useState('')
+  const [senha, setSenha] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
 
-  async function enviarCodigo() {
+  async function entrar() {
     setErro('')
-    const limpo = email.trim().toLowerCase()
-    if (!limpo.includes('@')) return setErro('Digite um e-mail válido.')
+    if (!usuario.trim() || !senha) return setErro('Digite usuário e senha.')
     setOcupado(true)
     try {
-      await api.entrar(limpo)
-      setEtapa('codigo')
+      onEntrou(await api.entrar(usuario.trim(), senha))
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Falha ao enviar o código')
-    } finally {
-      setOcupado(false)
-    }
-  }
-
-  async function confirmar() {
-    setErro('')
-    setOcupado(true)
-    try {
-      const limpo = email.trim().toLowerCase()
-      await api.confirmar(limpo, codigo)
-      onEntrou(limpo)
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Código inválido')
+      setErro(e instanceof Error ? e.message : 'Não foi possível entrar')
     } finally {
       setOcupado(false)
     }
@@ -45,7 +28,7 @@ export function Login({ onEntrou }: { onEntrou: (email: string) => void }) {
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          etapa === 'email' ? enviarCodigo() : confirmar()
+          entrar()
         }}
         className="w-full max-w-sm space-y-5 rounded-2xl bg-white p-6 shadow-lg"
       >
@@ -53,31 +36,23 @@ export function Login({ onEntrou }: { onEntrou: (email: string) => void }) {
           <span className="grid size-11 place-items-center rounded-xl bg-acc text-xl text-white">🍕</span>
           <div>
             <p className="font-extrabold">Painel do Cardápio</p>
-            <p className="text-sm text-stone-500">Entre com o seu e-mail</p>
+            <p className="text-sm text-stone-500">Entre com o seu usuário do Muvo</p>
           </div>
         </div>
 
-        {etapa === 'email' ? (
-          <Campo rotulo="E-mail" dica="Você recebe um código de 6 números. Não precisa de senha.">
-            <Texto valor={email} onChange={setEmail} placeholder="voce@email.com" type="email" />
-          </Campo>
-        ) : (
-          <Campo rotulo="Código recebido por e-mail" dica={`Enviado para ${email.trim().toLowerCase()}`}>
-            <Texto valor={codigo} onChange={setCodigo} placeholder="123456" maxLength={8} className="text-center text-lg tracking-widest" />
-          </Campo>
-        )}
+        <Campo rotulo="Usuário">
+          <Texto valor={usuario} onChange={setUsuario} placeholder="seu.usuario" />
+        </Campo>
+        <Campo rotulo="Senha">
+          <Texto valor={senha} onChange={setSenha} type="password" />
+        </Campo>
 
         {erro && <p className="text-sm font-semibold text-red-600">{erro}</p>}
 
         <Botao type="submit" variante="primario" disabled={ocupado} className="w-full">
-          {ocupado ? <Loader2 className="size-4 animate-spin" /> : <Mail className="size-4" />}
-          {etapa === 'email' ? 'Enviar código' : 'Entrar'}
+          {ocupado ? <Loader2 className="size-4 animate-spin" /> : <LogIn className="size-4" />}
+          Entrar
         </Botao>
-        {etapa === 'codigo' && (
-          <button type="button" onClick={() => setEtapa('email')} className="w-full text-sm font-semibold text-stone-500 hover:text-stone-800">
-            Usar outro e-mail
-          </button>
-        )}
       </form>
     </div>
   )
