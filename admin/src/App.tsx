@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, ClipboardList, Clock, Eye, LogOut, Loader2, Plus, Rocket, Store, Truck, UtensilsCrossed, X } from 'lucide-react'
 import { api, lerSessao, type Dados, type ResumoCliente, type Sessao } from './api'
 import { Login } from './Login'
+import muvoLogo from '@/assets/muvo-logo.png'
 import { Previa } from './Previa'
 import { Atendimento } from './sections/Atendimento'
 import { CardapioEditor } from './sections/Cardapio'
@@ -222,7 +223,7 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
       <header className="sticky top-0 z-40 border-b border-stone-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-[1700px] flex-wrap items-center gap-3 px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <span className="grid size-9 place-items-center rounded-xl bg-acc text-lg text-white">🍕</span>
+            <img src={muvoLogo} alt="Muvo" className="size-9 rounded-xl bg-white object-contain p-1 ring-1 ring-stone-200" />
             <div className="leading-tight">
               <p className="text-sm font-extrabold">{admin ? 'Painel do Cardápio' : (atual?.nome ?? 'Painel do Cardápio')}</p>
               <p className="text-xs text-stone-500">{admin ? 'Administração de pizzarias' : 'Painel do Cardápio'}</p>

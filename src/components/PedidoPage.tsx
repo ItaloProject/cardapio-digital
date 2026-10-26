@@ -4,6 +4,7 @@ import { ArrowLeft, Bike, Check, Copy, Loader2, Store, UtensilsCrossed } from 'l
 import { pizzaria } from '@/lib/data'
 import { buscarPedido, informarPagamento, reservarCentavosPix, type PedidoPublico } from '@/lib/pedidos'
 import { pixCopiaECola } from '@/lib/pix'
+import muvoLogo from '@/assets/muvo-logo.png'
 import { brl, cn } from '@/lib/utils'
 
 const ICONE_MODO = { entrega: Bike, retirada: Store, mesa: UtensilsCrossed }
@@ -249,6 +250,14 @@ export function PedidoPage({ id }: { id: string }) {
           </section>
         </>
       )}
+
+      <footer className="mt-10 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+        Cardápio digital por
+        <span className="grid size-6 place-items-center rounded-md bg-white p-0.5">
+          <img src={muvoLogo} alt="Muvo" className="size-full object-contain" />
+        </span>
+        <span className="font-bold text-foreground">Muvo</span>
+      </footer>
     </div>
   )
 }

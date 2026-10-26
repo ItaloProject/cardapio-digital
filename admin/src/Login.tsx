@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Loader2, LogIn } from 'lucide-react'
 import { api, type Sessao } from './api'
 import { Botao, Campo, Texto } from './ui'
+import muvoLogo from '@/assets/muvo-logo.png'
 
 /** Entrada com o mesmo usuário e senha do Muvo. */
 export function Login({ onEntrou }: { onEntrou: (sessao: Sessao) => void }) {
@@ -33,7 +34,7 @@ export function Login({ onEntrou }: { onEntrou: (sessao: Sessao) => void }) {
         className="w-full max-w-sm space-y-5 rounded-2xl bg-white p-6 shadow-lg"
       >
         <div className="flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-xl bg-acc text-xl text-white">🍕</span>
+          <img src={muvoLogo} alt="Muvo" className="size-11 rounded-xl bg-white object-contain p-1 ring-1 ring-stone-200" />
           <div>
             <p className="font-extrabold">Painel do Cardápio</p>
             <p className="text-sm text-stone-500">Entre com o seu usuário do Muvo</p>

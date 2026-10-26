@@ -22,6 +22,17 @@ function manifestoPizzaria(): Plugin {
       if (existsSync(`${pasta}/icon-192.png`)) {
         tags.push({ tag: 'link', attrs: { rel: 'apple-touch-icon', href: './icon-192.png' }, injectTo: 'head' })
       }
+      // Preview ao colar o link (WhatsApp, Instagram): nome e slogan da pizzaria, com a logo do Muvo
+      const dados = JSON.parse(readFileSync(`${raiz}clientes/${cliente}/pizzaria.json`, 'utf8')) as { nome: string; slogan: string }
+      const meta = (propriedade: string, conteudo: string) => ({ tag: 'meta', attrs: { property: propriedade, content: conteudo }, injectTo: 'head' as const })
+      tags.push(
+        meta('og:type', 'website'),
+        meta('og:title', dados.nome),
+        meta('og:description', `${dados.slogan.replace(/[.!?]+$/, '')}. Peça pelo cardápio digital.`),
+      )
+      if (process.env.SITE_URL && existsSync(`${pasta}/icon-512.png`)) {
+        tags.push(meta('og:image', `${process.env.SITE_URL}/icon-512.png`))
+      }
       return tags
     },
     generateBundle() {
