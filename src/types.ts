@@ -34,6 +34,8 @@ export interface Pizzaria {
     tempoRetirada: string
     pagamentos: string[]
     chavePix?: string
+    /** Número com DDI e DDD que recebe um aviso a cada pedido novo */
+    avisoWhatsapp?: string
   }
 }
 

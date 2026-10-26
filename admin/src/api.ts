@@ -132,6 +132,17 @@ export const api = {
     await chamar(`/api/cardapio/pedidos/${encodeURIComponent(id)}`, json("PATCH", { pagamento }));
   },
 
+  // ---- notificações ----
+  async chavePush(): Promise<{ publicKey: string }> {
+    return chamar<{ publicKey: string }>("/api/cardapio/push/chave");
+  },
+  async inscreverPush(slug: string, subscription: PushSubscriptionJSON) {
+    await chamar("/api/cardapio/push/inscrever", json("POST", { slug, subscription }));
+  },
+  async cancelarPush(endpoint: string) {
+    await chamar("/api/cardapio/push/cancelar", json("POST", { endpoint }));
+  },
+
   // ---- fotos ----
   /** Reduz no navegador, envia pelo Muvo (que guarda no Storage) e devolve o endereço público */
   async enviarImagem(slug: string, tipo: 'logo' | 'foto', arquivo: File, maximo: number): Promise<string> {

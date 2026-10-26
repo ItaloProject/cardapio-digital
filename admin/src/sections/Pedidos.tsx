@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bell, BellOff, Bike, Check, FileUp, Loader2, Phone, RefreshCw, Store, UtensilsCrossed, X } from 'lucide-react'
+import { Bell, BellOff, Bike, Check, FileUp, Loader2, Phone, RefreshCw, Smartphone, Store, UtensilsCrossed, X } from 'lucide-react'
 import { api, type Pedido, type StatusPedido } from '../api'
 import { Botao, Cartao, cn } from '../ui'
 import { lerOfx, type Credito } from '../ofx'
@@ -79,6 +79,17 @@ function formatarData(iso: string) {
   return ano && mes && dia ? `${dia}/${mes}/${ano}` : '—'
 }
 
+/** Converte a chave pública VAPID (base64 com "-" e "_") para os bytes que o navegador pede */
+function chaveParaBytes(base64: string): Uint8Array<ArrayBuffer> {
+  const preenchida = (base64 + '='.repeat((4 - (base64.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/')
+  const bruto = atob(preenchida)
+  const bytes = new Uint8Array(new ArrayBuffer(bruto.length))
+  for (let i = 0; i < bruto.length; i++) bytes[i] = bruto.charCodeAt(i)
+  return bytes
+}
+
+type EstadoNotificacoes = 'verificando' | 'indisponivel' | 'instalar' | 'desligadas' | 'ligadas' | 'negadas'
+
 /** Dois bipes curtos para avisar pedido novo */
 function tocarAviso(contexto: AudioContext) {
   const agora = contexto.currentTime
@@ -104,6 +115,70 @@ export function Pedidos({ slug }: { slug: string }) {
   const [erro, setErro] = useState('')
   const [conferencia, setConferencia] = useState<{ arquivo: string; casamentos: Casamento[]; semPedido: Credito[] } | null>(null)
   const arquivoRef = useRef<HTMLInputElement>(null)
+  const [notificacoes, setNotificacoes] = useState<EstadoNotificacoes>('verificando')
+
+  // Descobre se o aparelho pode receber notificações e se o dono já ativou
+  useEffect(() => {
+    let ativo = true
+    async function verificar() {
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
+      const instalado = window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        if (ativo) setNotificacoes('indisponivel')
+        return
+      }
+      if (ios && !instalado) {
+        if (ativo) setNotificacoes('instalar')
+        return
+      }
+      if (Notification.permission === 'denied') {
+        if (ativo) setNotificacoes('negadas')
+        return
+      }
+      const reg = await navigator.serviceWorker.ready
+      const inscrito = await reg.pushManager.getSubscription()
+      if (ativo) setNotificacoes(inscrito ? 'ligadas' : 'desligadas')
+    }
+    verificar().catch(() => {
+      if (ativo) setNotificacoes('indisponivel')
+    })
+    return () => {
+      ativo = false
+    }
+  }, [])
+
+  async function ativarNotificacoes() {
+    setErro('')
+    try {
+      if ((await Notification.requestPermission()) !== 'granted') {
+        setNotificacoes('negadas')
+        return
+      }
+      const reg = await navigator.serviceWorker.ready
+      const { publicKey } = await api.chavePush()
+      const inscricao = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveParaBytes(publicKey) })
+      await api.inscreverPush(slug, inscricao.toJSON())
+      setNotificacoes('ligadas')
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível ativar as notificações')
+    }
+  }
+
+  async function desativarNotificacoes() {
+    setErro('')
+    try {
+      const reg = await navigator.serviceWorker.ready
+      const inscricao = await reg.pushManager.getSubscription()
+      if (inscricao) {
+        await api.cancelarPush(inscricao.endpoint)
+        await inscricao.unsubscribe()
+      }
+      setNotificacoes('desligadas')
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível desativar as notificações')
+    }
+  }
+
   const [somLigado, setSomLigado] = useState(false)
   const somRef = useRef(false)
   const audioRef = useRef<AudioContext | null>(null)
@@ -267,6 +342,17 @@ export function Pedidos({ slug }: { slug: string }) {
               if (arquivo) importarExtrato(arquivo)
             }}
           />
+          {(notificacoes === 'ligadas' || notificacoes === 'desligadas' || notificacoes === 'negadas') && (
+            <Botao
+              onClick={notificacoes === 'ligadas' ? desativarNotificacoes : ativarNotificacoes}
+              variante={notificacoes === 'ligadas' ? 'primario' : 'padrao'}
+              disabled={notificacoes === 'negadas'}
+              title={notificacoes === 'negadas' ? 'Permissão bloqueada no navegador. Libere nas configurações do site.' : undefined}
+            >
+              <Smartphone className="size-4" />
+              {notificacoes === 'ligadas' ? 'Notificações ligadas' : notificacoes === 'negadas' ? 'Notificações bloqueadas' : 'Ativar notificações'}
+            </Botao>
+          )}
           <Botao onClick={alternarSom} variante={somLigado ? 'primario' : 'padrao'} aria-pressed={somLigado}>
             {somLigado ? <Bell className="size-4" /> : <BellOff className="size-4" />}
             {somLigado ? 'Som ligado' : 'Aviso sonoro'}
@@ -282,6 +368,11 @@ export function Pedidos({ slug }: { slug: string }) {
 
       {erro && <p className="text-sm font-semibold text-red-600">{erro}</p>}
 
+      {notificacoes === 'instalar' && (
+        <p className="rounded-xl bg-stone-100 px-4 py-3 text-sm text-stone-700">
+          Para receber notificações no iPhone, toque em Compartilhar e depois em <strong>Adicionar à Tela de Início</strong>. Depois abra o painel por esse ícone e ative as notificações.
+        </p>
+      )}
       {conferencia && (
         <Cartao
           titulo="Conferência do extrato"

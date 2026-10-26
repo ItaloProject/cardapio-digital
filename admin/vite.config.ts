@@ -10,7 +10,7 @@ const raiz = fileURLToPath(new URL('..', import.meta.url)).replace(/[\/]$/, '')
 export default defineConfig({
   root: pasta,
   base: './',
-  publicDir: false,
+  publicDir: `${pasta}/public`,
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': `${raiz}/src` } },
   build: { outDir: `${raiz}/dist/painel`, emptyOutDir: true },

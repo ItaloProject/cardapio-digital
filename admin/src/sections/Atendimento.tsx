@@ -113,6 +113,9 @@ export function Atendimento({ pizzaria: p, onChange }: Props) {
             <Campo rotulo="Chave Pix" dica="Mostrada ao cliente quando ele escolhe Pix (com botão de copiar).">
               <Texto valor={ped.chavePix ?? ''} onChange={(v) => set({ chavePix: v })} placeholder="CPF, CNPJ, e-mail ou telefone" />
             </Campo>
+            <Campo rotulo="WhatsApp para alerta de pedidos" dica="Com 55 e DDD, só números. Recebe um aviso a cada pedido novo.">
+              <Texto valor={ped.avisoWhatsapp ?? ''} onChange={(v) => set({ avisoWhatsapp: v.replace(/\D/g, '') })} placeholder="5511999999999" type="tel" />
+            </Campo>
           </div>
         </Cartao>
       </div>
