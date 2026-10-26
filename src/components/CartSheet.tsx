@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import QRCode from 'qrcode'
 import { AnimatePresence, motion } from 'motion/react'
 import { Bike, Check, Copy, Send, Store, Trash2, UtensilsCrossed } from 'lucide-react'
 import { Sheet } from '@/components/Sheet'
@@ -7,6 +8,7 @@ import { PopButton } from '@/components/spell/pop-button'
 import { useCarrinho } from '@/context/cart'
 import { SLUG, pizzaria } from '@/lib/data'
 import { registrarPedido } from '@/lib/pedidos'
+import { pixCopiaECola } from '@/lib/pix'
 import { linkWhatsApp, montarMensagem, ROTULO_MODO, type DadosPedido } from '@/lib/whatsapp'
 import { brl, cn, popVerde } from '@/lib/utils'
 import type { ModoAtendimento } from '@/types'
@@ -101,10 +103,28 @@ export function CartSheet({ aberto, onFechar }: Props) {
     setEnviado(true)
   }
 
+  // Código Pix com o valor do pedido, recalculado quando o total muda
+  const codigoPix = dados.pagamento === 'Pix' && pedidos.chavePix && total > 0 ? pixCopiaECola({ chave: pedidos.chavePix, nome: pizzaria.nome, cidade: 'BRASIL', valor: total }) : ''
+  const [qrPix, setQrPix] = useState('')
+
+  useEffect(() => {
+    if (!codigoPix) {
+      setQrPix('')
+      return
+    }
+    let ativo = true
+    QRCode.toDataURL(codigoPix, { margin: 1, width: 220 })
+      .then((url) => ativo && setQrPix(url))
+      .catch(() => ativo && setQrPix(''))
+    return () => {
+      ativo = false
+    }
+  }, [codigoPix])
+
   async function copiarPix() {
-    if (!pedidos.chavePix) return
+    if (!codigoPix) return
     try {
-      await navigator.clipboard.writeText(pedidos.chavePix)
+      await navigator.clipboard.writeText(codigoPix)
       setCopiado(true)
       setTimeout(() => setCopiado(false), 2000)
     } catch {
@@ -284,15 +304,19 @@ export function CartSheet({ aberto, onFechar }: Props) {
                 </Campo>
               </div>
             )}
-            {dados.pagamento === 'Pix' && pedidos.chavePix && (
-              <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="mt-3 flex items-center gap-3 rounded-2xl border border-line bg-card p-3">
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs text-muted-foreground">Chave Pix</p>
-                  <p className="truncate font-bold">{pedidos.chavePix}</p>
+            {codigoPix && (
+              <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="mt-3 rounded-2xl border border-line bg-card p-3">
+                <div className="flex items-center gap-3">
+                  {qrPix && <img src={qrPix} alt="QR Code Pix do pedido" className="size-28 shrink-0 rounded-lg bg-white p-1" />}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-muted-foreground">Pix · valor do pedido</p>
+                    <p className="text-xl font-extrabold tabular-nums">{brl(total)}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Escaneie o QR Code ou copie o código no app do seu banco.</p>
+                  </div>
                 </div>
-                <button onClick={copiarPix} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand-soft px-3 text-sm font-bold text-brand dark:text-foreground">
+                <button onClick={copiarPix} className="mt-3 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-brand-soft px-3 text-sm font-bold text-brand dark:text-foreground">
                   {copiado ? <Check className="size-4" /> : <Copy className="size-4" />}
-                  {copiado ? 'Copiada' : 'Copiar'}
+                  {copiado ? 'Código copiado' : 'Copiar código Pix'}
                 </button>
               </motion.div>
             )}
