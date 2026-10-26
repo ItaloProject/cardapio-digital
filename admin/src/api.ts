@@ -36,6 +36,8 @@ export interface Pedido {
   pagamento: string;
   troco: string;
   status: StatusPedido;
+  pagamento_status: "pendente" | "informado" | "pago";
+  pago_em: string | null;
   criado_em: string;
 }
 
@@ -124,6 +126,9 @@ export const api = {
   },
   async mudarStatus(id: string, status: StatusPedido) {
     await chamar(`/api/cardapio/pedidos/${encodeURIComponent(id)}`, json("PATCH", { status }));
+  },
+  async marcarPix(id: string, pagamento: "pago" | "pendente") {
+    await chamar(`/api/cardapio/pedidos/${encodeURIComponent(id)}`, json("PATCH", { pagamento }));
   },
 
   // ---- fotos ----

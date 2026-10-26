@@ -20,7 +20,7 @@ export const ROTULO_MODO: Record<ModoAtendimento, string> = {
   mesa: 'Consumo no local',
 }
 
-export function montarMensagem(linhas: LinhaCarrinho[], dados: DadosPedido, taxa: number, total: number) {
+export function montarMensagem(linhas: LinhaCarrinho[], dados: DadosPedido, taxa: number, total: number, link?: string) {
   const subtotal = linhas.reduce((s, l) => s + l.qtd * l.preco, 0)
   const itens = linhas
     .map((l) => {
@@ -48,6 +48,7 @@ export function montarMensagem(linhas: LinhaCarrinho[], dados: DadosPedido, taxa
   }
   if (dados.modo === 'mesa') partes.push(`*Mesa:* ${dados.mesa}`)
   partes.push(`*Pagamento:* ${dados.pagamento}${dados.pagamento === 'Dinheiro' && dados.troco ? ` (troco para ${dados.troco})` : ''}`)
+  if (link) partes.push('', `*Acompanhar o pedido e pagar:* ${link}`)
 
   return partes.join('\n')
 }

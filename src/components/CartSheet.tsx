@@ -7,7 +7,7 @@ import { Stepper } from '@/components/Stepper'
 import { PopButton } from '@/components/spell/pop-button'
 import { useCarrinho } from '@/context/cart'
 import { SLUG, pizzaria } from '@/lib/data'
-import { registrarPedido } from '@/lib/pedidos'
+import { guardarNoHistorico, linkPedido, lerHistorico, registrarPedido } from '@/lib/pedidos'
 import { pixCopiaECola } from '@/lib/pix'
 import { linkWhatsApp, montarMensagem, ROTULO_MODO, type DadosPedido } from '@/lib/whatsapp'
 import { brl, cn, popVerde } from '@/lib/utils'
@@ -68,6 +68,7 @@ export function CartSheet({ aberto, onFechar }: Props) {
   const [tentou, setTentou] = useState(false)
   const [copiado, setCopiado] = useState(false)
   const [enviado, setEnviado] = useState(false)
+  const [pedidoId, setPedidoId] = useState<string | null>(null)
 
   useEffect(() => {
     try {
@@ -97,11 +98,16 @@ export function CartSheet({ aberto, onFechar }: Props) {
   function enviar() {
     setTentou(true)
     if (temErro || !linhas.length) return
-    const msg = montarMensagem(linhas, dados, taxa, total)
+    const id = crypto.randomUUID()
+    const msg = montarMensagem(linhas, dados, taxa, total, linkPedido(id))
     window.open(linkWhatsApp(msg), '_blank', 'noopener')
-    void registrarPedido(linhas, dados, subtotal, taxa, total)
+    void registrarPedido(id, linhas, dados, subtotal, taxa, total)
+    guardarNoHistorico({ id, criadoEm: new Date().toISOString(), total })
+    setPedidoId(id)
     setEnviado(true)
   }
+
+  const historico = linhas.length === 0 && !enviado ? lerHistorico() : []
 
   // Código Pix com o valor do pedido, recalculado quando o total muda
   const codigoPix = dados.pagamento === 'Pix' && pedidos.chavePix && total > 0 ? pixCopiaECola({ chave: pedidos.chavePix, nome: pizzaria.nome, cidade: 'BRASIL', valor: total }) : ''
@@ -135,6 +141,7 @@ export function CartSheet({ aberto, onFechar }: Props) {
   function novoPedido() {
     limpar()
     setEnviado(false)
+    setPedidoId(null)
     setTentou(false)
     onFechar()
   }
@@ -181,11 +188,16 @@ export function CartSheet({ aberto, onFechar }: Props) {
             <div className="mt-6 flex flex-col gap-2.5">
               <PopButton
                 size="lg"
-                onClick={() => window.open(linkWhatsApp(montarMensagem(linhas, dados, taxa, total)), '_blank', 'noopener')}
+                onClick={() => window.open(linkWhatsApp(montarMensagem(linhas, dados, taxa, total, pedidoId ? linkPedido(pedidoId) : undefined)), '_blank', 'noopener')}
                 className={cn('h-12', popVerde)}
               >
                 Abrir WhatsApp novamente
               </PopButton>
+              {pedidoId && (
+                <a href={linkPedido(pedidoId)} className="inline-flex h-12 items-center justify-center rounded-xl border border-line bg-card font-bold hover:bg-brand-soft">
+                  Acompanhar pedido e pagar
+                </a>
+              )}
               <button onClick={novoPedido} className="h-11 rounded-xl font-bold text-muted-foreground hover:text-foreground">
                 Fazer novo pedido
               </button>
@@ -196,6 +208,21 @@ export function CartSheet({ aberto, onFechar }: Props) {
             <div className="text-6xl">🛒</div>
             <p className="mt-3 font-bold">Seu carrinho está vazio</p>
             <p className="text-sm text-muted-foreground">Escolha uma pizza no cardápio para começar.</p>
+            {historico.length > 0 && (
+              <div className="mt-8 text-left">
+                <p className="mb-2 text-sm font-bold text-muted-foreground">Seus pedidos neste aparelho</p>
+                <ul className="space-y-2">
+                  {historico.map((h) => (
+                    <li key={h.id}>
+                      <a href={linkPedido(h.id)} className="flex items-center justify-between rounded-xl border border-line bg-card px-4 py-3 text-sm hover:bg-brand-soft">
+                        <span>{new Date(h.criadoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+                        <span className="font-bold tabular-nums">{brl(h.total)}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         ) : (
           <>

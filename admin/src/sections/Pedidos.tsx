@@ -84,6 +84,21 @@ export function Pedidos({ slug }: { slug: string }) {
     }
   }
 
+  async function marcarPix(p: Pedido, pago: boolean) {
+    setTrocando(p.id)
+    setErro('')
+    try {
+      await api.marcarPix(p.id, pago ? 'pago' : 'pendente')
+      setPedidos((lista) =>
+        lista.map((x) => (x.id === p.id ? { ...x, pagamento_status: pago ? 'pago' : 'pendente', pago_em: pago ? new Date().toISOString() : null } : x)),
+      )
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível atualizar o pagamento')
+    } finally {
+      setTrocando(null)
+    }
+  }
+
   const grupo = FILTROS.find((f) => f.id === filtro)?.status
   const visiveis = grupo ? pedidos.filter((p) => (grupo as readonly string[]).includes(p.status)) : pedidos
   const novos = pedidos.filter((p) => p.status === 'recebido').length
@@ -125,7 +140,7 @@ export function Pedidos({ slug }: { slug: string }) {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {visiveis.map((p) => (
-            <PedidoCard key={p.id} pedido={p} ocupado={trocando === p.id} onMudar={(s) => mudar(p, s)} />
+            <PedidoCard key={p.id} pedido={p} ocupado={trocando === p.id} onMudar={(s) => mudar(p, s)} onPix={(pago) => marcarPix(p, pago)} />
           ))}
         </div>
       )}
@@ -133,7 +148,13 @@ export function Pedidos({ slug }: { slug: string }) {
   )
 }
 
-function PedidoCard({ pedido: p, ocupado, onMudar }: { pedido: Pedido; ocupado: boolean; onMudar: (s: StatusPedido) => void }) {
+const PIX: Record<Pedido['pagamento_status'], { rotulo: string; classe: string }> = {
+  pendente: { rotulo: 'Aguardando Pix', classe: 'bg-stone-200 text-stone-700' },
+  informado: { rotulo: 'Cliente disse que pagou', classe: 'bg-amber-100 text-amber-800' },
+  pago: { rotulo: 'Pix recebido', classe: 'bg-green-100 text-green-800' },
+}
+
+function PedidoCard({ pedido: p, ocupado, onMudar, onPix }: { pedido: Pedido; ocupado: boolean; onMudar: (s: StatusPedido) => void; onPix: (pago: boolean) => void }) {
   const modo = MODO[p.modo]
   const Icone = modo.icone
   const status = STATUS[p.status]
@@ -201,6 +222,20 @@ function PedidoCard({ pedido: p, ocupado, onMudar }: { pedido: Pedido; ocupado: 
           Pagamento: <span className="font-semibold">{p.pagamento}</span>
           {p.troco && <span> · troco para {p.troco}</span>}
         </p>
+        {p.pagamento === 'Pix' && (
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold', PIX[p.pagamento_status].classe)}>{PIX[p.pagamento_status].rotulo}</span>
+            {p.pagamento_status !== 'pago' ? (
+              <Botao variante="primario" disabled={ocupado} onClick={() => onPix(true)} className="h-9 px-3">
+                Confirmar Pix recebido
+              </Botao>
+            ) : (
+              <Botao variante="fantasma" disabled={ocupado} onClick={() => onPix(false)} className="h-9 px-3">
+                Desfazer
+              </Botao>
+            )}
+          </div>
+        )}
       </div>
 
       {proximos(p).length > 0 && (

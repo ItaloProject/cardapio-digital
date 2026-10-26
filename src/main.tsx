@@ -5,6 +5,8 @@ import App from '@/App'
 import { CarrinhoProvider } from '@/context/cart'
 import { aplicarDados, CLIENTE, SLUG } from '@/lib/data'
 import { buscarPizzaria, dadosValidos, type DadosPizzaria } from '@/lib/supabase'
+import { pedidoDaUrl } from '@/lib/pedidos'
+import { PedidoPage } from '@/components/PedidoPage'
 import './index.css'
 
 const CHAVE_CACHE = `cardapio:${SLUG}:menu`
@@ -55,6 +57,8 @@ function Raiz() {
   if (!pronto) {
     return <div className="grid h-dvh place-items-center text-stone-500">Carregando cardápio…</div>
   }
+  const pedido = pedidoDaUrl()
+  if (pedido) return <PedidoPage id={pedido} />
   return <App key={versao} />
 }
 
