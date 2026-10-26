@@ -308,7 +308,7 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
               {aba === 'loja' && <Loja slug={slug} pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
               {aba === 'pedidos' && slug && <Pedidos slug={slug} />}
               {aba === 'horarios' &&<Horarios pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
-              {aba === 'atendimento' && <Atendimento pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
+              {aba === 'atendimento' && slug && <Atendimento slug={slug} pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
               {aba === 'cardapio' && <CardapioEditor slug={slug} cardapio={dados.cardapio} onChange={(cardapio) => alterar({ ...dados, cardapio })} />}
               {aba === 'publicar' && <Publicar slug={slug} />}
             </>

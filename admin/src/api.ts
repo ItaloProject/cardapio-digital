@@ -42,6 +42,12 @@ export interface Pedido {
   criado_em: string;
 }
 
+export interface Destino {
+  id: string;
+  nome: string;
+  criado_em: string;
+}
+
 export interface Dados {
   pizzaria: Pizzaria
   cardapio: Cardapio
@@ -130,6 +136,19 @@ export const api = {
   },
   async marcarPix(id: string, pagamento: "pago" | "pendente") {
     await chamar(`/api/cardapio/pedidos/${encodeURIComponent(id)}`, json("PATCH", { pagamento }));
+  },
+
+  // ---- telegram ----
+  async telegramCodigo(slug: string): Promise<string> {
+    const r = await chamar<{ link: string }>("/api/cardapio/telegram/codigo", json("POST", { slug }));
+    return r.link;
+  },
+  async telegramDestinos(slug: string): Promise<Destino[]> {
+    const r = await chamar<{ destinos: Destino[] }>(`/api/cardapio/telegram/destinos?slug=${encodeURIComponent(slug)}`);
+    return r.destinos;
+  },
+  async telegramRemover(slug: string, id: string) {
+    await chamar("/api/cardapio/telegram/destinos", json("DELETE", { slug, id }));
   },
 
   // ---- notificações ----

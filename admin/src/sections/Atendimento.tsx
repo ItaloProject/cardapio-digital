@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import type { ModoAtendimento, Pizzaria } from '@/types'
 import { Botao, Campo, Cartao, Chave, Numero, Texto, cn, entrada } from '../ui'
+import { TelegramAlertas } from './TelegramAlertas'
 
 const MODOS: { id: ModoAtendimento; rotulo: string; dica: string }[] = [
   { id: 'entrega', rotulo: 'Entrega', dica: 'Cliente informa o endereço' },
@@ -11,11 +12,12 @@ const MODOS: { id: ModoAtendimento; rotulo: string; dica: string }[] = [
 const SUGESTOES = ['Pix', 'Dinheiro', 'Cartão de crédito', 'Cartão de débito', 'Vale-refeição']
 
 interface Props {
+  slug: string
   pizzaria: Pizzaria
   onChange: (p: Pizzaria) => void
 }
 
-export function Atendimento({ pizzaria: p, onChange }: Props) {
+export function Atendimento({ slug, pizzaria: p, onChange }: Props) {
   const ped = p.pedidos
   const set = (parcial: Partial<Pizzaria['pedidos']>) => onChange({ ...p, pedidos: { ...ped, ...parcial } })
   const [novo, setNovo] = useState('')
@@ -118,6 +120,7 @@ export function Atendimento({ pizzaria: p, onChange }: Props) {
             </Campo>
           </div>
         </Cartao>
+        <TelegramAlertas slug={slug} />
       </div>
     </div>
   )
