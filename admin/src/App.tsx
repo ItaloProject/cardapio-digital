@@ -10,6 +10,7 @@ import { Horarios } from './sections/Horarios'
 import { Loja } from './sections/Loja'
 import { Pedidos } from './sections/Pedidos'
 import { Publicar } from './sections/Publicar'
+import { PreviaTelegram } from './sections/PreviaTelegram'
 import { Botao, Campo, cn, entrada, slugify } from './ui'
 
 type Aba = 'loja' | 'pedidos' | 'horarios' | 'atendimento' | 'cardapio' | 'publicar'
@@ -317,7 +318,7 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
 
         <aside className="hidden xl:block">
           <div className="sticky top-24 h-[calc(100dvh-8rem)]">
-            <Previa url={previaUrl} carregando={previaCarregando} />
+            {aba === 'pedidos' && slug ? <PreviaTelegram slug={slug} /> : <Previa url={previaUrl} carregando={previaCarregando} />}
           </div>
         </aside>
       </div>
