@@ -204,7 +204,7 @@ function PedidoCard({ pedido: p, ocupado, onMudar }: { pedido: Pedido; ocupado: 
       </div>
 
       {proximos(p).length > 0 && (
-        <div className="mt-auto flex flex-wrap gap-2 pt-1">
+        <div className="mt-auto flex flex-wrap gap-2 pt-1 [&>button]:whitespace-nowrap">
           {proximos(p).map((acao) => (
             <Botao
               key={acao.status}
