@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react'
-import QRCode from 'qrcode'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bike, Check, Copy, Send, Store, Trash2, UtensilsCrossed } from 'lucide-react'
+import { Bike, Check, Send, Store, Trash2, UtensilsCrossed } from 'lucide-react'
 import { Sheet } from '@/components/Sheet'
 import { Stepper } from '@/components/Stepper'
 import { PopButton } from '@/components/spell/pop-button'
 import { useCarrinho } from '@/context/cart'
 import { SLUG, pizzaria } from '@/lib/data'
-import { guardarNoHistorico, linkPedido, lerHistorico, registrarPedido } from '@/lib/pedidos'
-import { pixCopiaECola } from '@/lib/pix'
+import { guardarNoHistorico, linkPedido, lerHistorico, registrarPedido, reservarCentavosPix } from '@/lib/pedidos'
 import { linkWhatsApp, montarMensagem, ROTULO_MODO, type DadosPedido } from '@/lib/whatsapp'
 import { brl, cn, popVerde } from '@/lib/utils'
 import type { ModoAtendimento } from '@/types'
@@ -66,7 +64,6 @@ export function CartSheet({ aberto, onFechar }: Props) {
   const { pedidos } = pizzaria
   const [dados, setDados] = useState<DadosPedido>(dadosIniciais)
   const [tentou, setTentou] = useState(false)
-  const [copiado, setCopiado] = useState(false)
   const [enviado, setEnviado] = useState(false)
   const [pedidoId, setPedidoId] = useState<string | null>(null)
 
@@ -101,7 +98,7 @@ export function CartSheet({ aberto, onFechar }: Props) {
     const id = crypto.randomUUID()
     const msg = montarMensagem(linhas, dados, taxa, total, linkPedido(id))
     window.open(linkWhatsApp(msg), '_blank', 'noopener')
-    void registrarPedido(id, linhas, dados, subtotal, taxa, total)
+    void registrarPedido(id, linhas, dados, subtotal, taxa, total).then((ok) => (ok ? reservarCentavosPix(id) : null))
     guardarNoHistorico({ id, criadoEm: new Date().toISOString(), total })
     setPedidoId(id)
     setEnviado(true)
@@ -109,34 +106,6 @@ export function CartSheet({ aberto, onFechar }: Props) {
 
   const historico = linhas.length === 0 && !enviado ? lerHistorico() : []
 
-  // Código Pix com o valor do pedido, recalculado quando o total muda
-  const codigoPix = dados.pagamento === 'Pix' && pedidos.chavePix && total > 0 ? pixCopiaECola({ chave: pedidos.chavePix, nome: pizzaria.nome, cidade: 'BRASIL', valor: total }) : ''
-  const [qrPix, setQrPix] = useState('')
-
-  useEffect(() => {
-    if (!codigoPix) {
-      setQrPix('')
-      return
-    }
-    let ativo = true
-    QRCode.toDataURL(codigoPix, { margin: 1, width: 220 })
-      .then((url) => ativo && setQrPix(url))
-      .catch(() => ativo && setQrPix(''))
-    return () => {
-      ativo = false
-    }
-  }, [codigoPix])
-
-  async function copiarPix() {
-    if (!codigoPix) return
-    try {
-      await navigator.clipboard.writeText(codigoPix)
-      setCopiado(true)
-      setTimeout(() => setCopiado(false), 2000)
-    } catch {
-      /* ignora */
-    }
-  }
 
   function novoPedido() {
     limpar()
@@ -331,21 +300,11 @@ export function CartSheet({ aberto, onFechar }: Props) {
                 </Campo>
               </div>
             )}
-            {codigoPix && (
-              <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="mt-3 rounded-2xl border border-line bg-card p-3">
-                <div className="flex items-center gap-3">
-                  {qrPix && <img src={qrPix} alt="QR Code Pix do pedido" className="size-28 shrink-0 rounded-lg bg-white p-1" />}
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs text-muted-foreground">Pix · valor do pedido</p>
-                    <p className="text-xl font-extrabold tabular-nums">{brl(total)}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">Escaneie o QR Code ou copie o código no app do seu banco.</p>
-                  </div>
-                </div>
-                <button onClick={copiarPix} className="mt-3 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-brand-soft px-3 text-sm font-bold text-brand dark:text-foreground">
-                  {copiado ? <Check className="size-4" /> : <Copy className="size-4" />}
-                  {copiado ? 'Código copiado' : 'Copiar código Pix'}
-                </button>
-              </motion.div>
+
+            {dados.pagamento === 'Pix' && pedidos.chavePix && (
+              <p className="mt-3 rounded-2xl bg-brand-soft p-3 text-sm text-muted-foreground">
+                Depois de enviar, a página do pedido mostra o código Pix com o valor exato. Pague por ela para o pagamento ser identificado.
+              </p>
             )}
 
             {/* resumo */}

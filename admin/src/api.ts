@@ -38,6 +38,7 @@ export interface Pedido {
   status: StatusPedido;
   pagamento_status: "pendente" | "informado" | "pago";
   pago_em: string | null;
+  centavos_pix: number | null;
   criado_em: string;
 }
 

@@ -222,6 +222,12 @@ function PedidoCard({ pedido: p, ocupado, onMudar, onPix }: { pedido: Pedido; oc
           Pagamento: <span className="font-semibold">{p.pagamento}</span>
           {p.troco && <span> · troco para {p.troco}</span>}
         </p>
+        {p.pagamento === 'Pix' && p.centavos_pix !== null && (
+          <p className="rounded-lg bg-stone-100 px-3 py-2 text-sm">
+            Valor Pix esperado: <span className="font-extrabold tabular-nums">{dinheiro(Number(p.total) + p.centavos_pix / 100)}</span>
+            <span className="block text-xs text-stone-500">Confira este valor exato no extrato antes de confirmar.</span>
+          </p>
+        )}
         {p.pagamento === 'Pix' && (
           <div className="flex items-center justify-between gap-2 pt-1">
             <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold', PIX[p.pagamento_status].classe)}>{PIX[p.pagamento_status].rotulo}</span>

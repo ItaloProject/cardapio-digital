@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import QRCode from 'qrcode'
 import { ArrowLeft, Bike, Check, Copy, Loader2, Store, UtensilsCrossed } from 'lucide-react'
 import { pizzaria } from '@/lib/data'
-import { buscarPedido, informarPagamento, type PedidoPublico } from '@/lib/pedidos'
+import { buscarPedido, informarPagamento, reservarCentavosPix, type PedidoPublico } from '@/lib/pedidos'
 import { pixCopiaECola } from '@/lib/pix'
 import { brl, cn } from '@/lib/utils'
 
@@ -59,11 +59,27 @@ export function PedidoPage({ id }: { id: string }) {
     }
   }, [id])
 
+  // Pedido Pix sem centavos reservados: reserva agora (idempotente) e recarrega
+  const precisaCentavos = !!pedido && pedido.pagamento === 'Pix' && pedido.status !== 'cancelado' && pedido.pagamento_status !== 'pago' && pedido.centavos_pix === null
+  useEffect(() => {
+    if (!precisaCentavos) return
+    let ativo = true
+    reservarCentavosPix(id).then(async () => {
+      const atual = await buscarPedido(id)
+      if (ativo && atual) setPedido(atual)
+    })
+    return () => {
+      ativo = false
+    }
+  }, [id, precisaCentavos])
+
+  // Valor exato do Pix: total mais os centavos que identificam o pedido
   const chave = pizzaria.pedidos.chavePix
+  const valorPix = pedido ? Number(pedido.total) + (pedido.centavos_pix ?? 0) / 100 : 0
   const codigoPix = useMemo(() => {
-    if (!pedido || pedido.pagamento !== 'Pix' || pedido.status === 'cancelado' || !chave || Number(pedido.total) <= 0) return ''
-    return pixCopiaECola({ chave, nome: pizzaria.nome, cidade: 'BRASIL', valor: Number(pedido.total) })
-  }, [pedido, chave])
+    if (!pedido || pedido.pagamento !== 'Pix' || pedido.status === 'cancelado' || !chave || pedido.centavos_pix === null) return ''
+    return pixCopiaECola({ chave, nome: pizzaria.nome, cidade: 'BRASIL', valor: valorPix })
+  }, [pedido, chave, valorPix])
 
   useEffect(() => {
     if (!codigoPix) {
@@ -160,8 +176,8 @@ export function PedidoPage({ id }: { id: string }) {
                     {qr && <img src={qr} alt="QR Code Pix do pedido" className="size-32 shrink-0 rounded-lg bg-white p-1" />}
                     <div className="min-w-0">
                       <p className="text-xs text-muted-foreground">Pix · valor do pedido</p>
-                      <p className="text-2xl font-extrabold tabular-nums">{brl(Number(pedido.total))}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">Escaneie o QR Code ou copie o código no app do seu banco.</p>
+                      <p className="text-2xl font-extrabold tabular-nums">{brl(valorPix)}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Pague exatamente este valor, com os centavos. Eles identificam o seu pedido.</p>
                     </div>
                   </div>
                   <button onClick={copiarPix} className="mt-4 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-brand-soft font-bold text-brand dark:text-foreground">
@@ -179,6 +195,10 @@ export function PedidoPage({ id }: { id: string }) {
                     </button>
                   )}
                 </>
+              ) : precisaCentavos ? (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin" /> Preparando o código Pix…
+                </p>
               ) : (
                 <p className="text-sm text-muted-foreground">Pix indisponível para este pedido. Combine a forma de pagamento com a pizzaria.</p>
               )}

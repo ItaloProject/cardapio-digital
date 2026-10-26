@@ -18,6 +18,8 @@ export interface PedidoPublico {
   pagamento: string
   status: StatusPedido
   pagamento_status: 'pendente' | 'informado' | 'pago'
+  /** Centavos extras que identificam o pedido no Pix (1 a 99), reservados ao abrir o pedido */
+  centavos_pix: number | null
   criado_em: string
 }
 
@@ -104,6 +106,22 @@ export async function buscarPedido(id: string): Promise<PedidoPublico | null> {
     return null
   } finally {
     window.clearTimeout(timer)
+  }
+}
+
+/** Reserva os centavos únicos do pedido Pix. Chamar de novo devolve o mesmo valor. */
+export async function reservarCentavosPix(id: string): Promise<number | null> {
+  try {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/reservar_centavos_pix`, {
+      method: 'POST',
+      headers: cabecalhos,
+      body: JSON.stringify({ p_id: id }),
+    })
+    if (!r.ok) return null
+    const centavos = (await r.json()) as number | null
+    return typeof centavos === 'number' ? centavos : null
+  } catch {
+    return null
   }
 }
 
