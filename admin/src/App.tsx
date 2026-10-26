@@ -22,6 +22,9 @@ const ABAS: { id: Aba; rotulo: string; icone: typeof Store }[] = [
   { id: 'publicar', rotulo: 'Publicar', icone: Rocket },
 ]
 
+/** Abas do dono da pizzaria: a operação do dia vem primeiro */
+const ABAS_DONO: Aba[] = ['pedidos', 'cardapio', 'atendimento', 'horarios', 'loja']
+
 type Estado = 'salvo' | 'pendente' | 'salvando' | 'erro'
 
 function lembrar(chave: string, valor?: string) {
@@ -125,7 +128,8 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
   const [clientes, setClientes] = useState<ResumoCliente[]>([])
   const [slug, setSlug] = useState<string | null>(null)
   const [dados, setDados] = useState<Dados | null>(null)
-  const [aba, setAba] = useState<Aba>('loja')
+  const [aba, setAba] = useState<Aba>(admin ? 'loja' : 'pedidos')
+  const abasVisiveis = admin ? ABAS : ABAS_DONO.map((id) => ABAS.find((a) => a.id === id)!)
   const [estado, setEstado] = useState<Estado>('salvo')
   const [previaUrl, setPreviaUrl] = useState<string | null>(null)
   const previaCarregando = false
@@ -220,13 +224,14 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
           <div className="flex items-center gap-2.5">
             <span className="grid size-9 place-items-center rounded-xl bg-acc text-lg text-white">🍕</span>
             <div className="leading-tight">
-              <p className="text-sm font-extrabold">Painel do Cardápio</p>
-              <p className="text-xs text-stone-500">Administração de pizzarias</p>
+              <p className="text-sm font-extrabold">{admin ? 'Painel do Cardápio' : (atual?.nome ?? 'Painel do Cardápio')}</p>
+              <p className="text-xs text-stone-500">{admin ? 'Administração de pizzarias' : 'Painel do Cardápio'}</p>
             </div>
           </div>
 
           <div className="ml-2 flex items-center gap-2">
             <span className="size-3 rounded-full" style={{ background: atual?.cor ?? '#ccc' }} />
+            {(admin || clientes.length > 1) && (
             <select
               value={slug ?? ''}
               onChange={(e) => abrir(e.target.value)}
@@ -240,6 +245,7 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
                 </option>
               ))}
             </select>
+            )}
             {admin && (
               <Botao onClick={() => setNovaAberta(true)}>
                 <Plus className="size-4" /> Nova pizzaria
@@ -272,7 +278,7 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
 
       <div className="mx-auto grid max-w-[1700px] gap-6 px-4 py-6 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)_26rem]">
         <nav className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 lg:sticky lg:top-24 lg:mx-0 lg:h-fit lg:flex-col lg:px-0">
-          {ABAS.map(({ id, rotulo, icone: Icone }) => (
+          {abasVisiveis.map(({ id, rotulo, icone: Icone }) => (
             <button
               key={id}
               type="button"

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bike, Check, FileUp, Loader2, Phone, RefreshCw, Store, UtensilsCrossed, X } from 'lucide-react'
+import { Bell, BellOff, Bike, Check, FileUp, Loader2, Phone, RefreshCw, Store, UtensilsCrossed, X } from 'lucide-react'
 import { api, type Pedido, type StatusPedido } from '../api'
 import { Botao, Cartao, cn } from '../ui'
 import { lerOfx, type Credito } from '../ofx'
 
-const INTERVALO_MS = 30000
+const INTERVALO_MS = 20000
 
 const MODO: Record<Pedido['modo'], { rotulo: string; icone: typeof Bike }> = {
   entrega: { rotulo: 'Entrega', icone: Bike },
@@ -79,6 +79,22 @@ function formatarData(iso: string) {
   return ano && mes && dia ? `${dia}/${mes}/${ano}` : '—'
 }
 
+/** Dois bipes curtos para avisar pedido novo */
+function tocarAviso(contexto: AudioContext) {
+  const agora = contexto.currentTime
+  for (const inicio of [0, 0.22]) {
+    const oscilador = contexto.createOscillator()
+    const ganho = contexto.createGain()
+    oscilador.frequency.value = 880
+    ganho.gain.setValueAtTime(0.0001, agora + inicio)
+    ganho.gain.exponentialRampToValueAtTime(0.3, agora + inicio + 0.02)
+    ganho.gain.exponentialRampToValueAtTime(0.0001, agora + inicio + 0.18)
+    oscilador.connect(ganho).connect(contexto.destination)
+    oscilador.start(agora + inicio)
+    oscilador.stop(agora + inicio + 0.2)
+  }
+}
+
 export function Pedidos({ slug }: { slug: string }) {
   const [pedidos, setPedidos] = useState<Pedido[]>([])
   const [filtro, setFiltro] = useState<Filtro>('novos')
@@ -88,10 +104,49 @@ export function Pedidos({ slug }: { slug: string }) {
   const [erro, setErro] = useState('')
   const [conferencia, setConferencia] = useState<{ arquivo: string; casamentos: Casamento[]; semPedido: Credito[] } | null>(null)
   const arquivoRef = useRef<HTMLInputElement>(null)
+  const [somLigado, setSomLigado] = useState(false)
+  const somRef = useRef(false)
+  const audioRef = useRef<AudioContext | null>(null)
+  const conhecidos = useRef<Set<string> | null>(null)
+  const tituloOriginal = useRef(document.title)
+
+  // Título da aba mostra quantos pedidos novos estão esperando
+  useEffect(() => {
+    const novosAgora = pedidos.filter((p) => p.status === 'recebido').length
+    document.title = novosAgora > 0 ? `(${novosAgora}) Pedidos novos` : tituloOriginal.current
+  }, [pedidos])
+
+  useEffect(() => {
+    const titulo = tituloOriginal.current
+    return () => {
+      document.title = titulo
+    }
+  }, [])
+
+  async function alternarSom() {
+    if (somRef.current) {
+      somRef.current = false
+      setSomLigado(false)
+      return
+    }
+    if (!audioRef.current) audioRef.current = new AudioContext()
+    if (audioRef.current.state === 'suspended') await audioRef.current.resume()
+    tocarAviso(audioRef.current)
+    somRef.current = true
+    setSomLigado(true)
+  }
+
 
   const carregar = useCallback(async () => {
     try {
-      setPedidos(await api.pedidos(slug))
+      const lista = await api.pedidos(slug)
+      // Avisa só quando aparece um pedido que não estava na lista anterior
+      const anteriores = conhecidos.current
+      if (anteriores && somRef.current && audioRef.current && lista.some((p) => p.status === 'recebido' && !anteriores.has(p.id))) {
+        tocarAviso(audioRef.current)
+      }
+      conhecidos.current = new Set(lista.map((p) => p.id))
+      setPedidos(lista)
       setAtualizadoEm(new Date())
       setErro('')
     } catch (e) {
@@ -103,6 +158,7 @@ export function Pedidos({ slug }: { slug: string }) {
 
   useEffect(() => {
     setCarregando(true)
+    conhecidos.current = null
     carregar()
     const timer = window.setInterval(carregar, INTERVALO_MS)
     return () => window.clearInterval(timer)
@@ -200,7 +256,7 @@ export function Pedidos({ slug }: { slug: string }) {
           </button>
         ))}
         <div className="ml-auto flex items-center gap-3 text-sm text-stone-500">
-          {atualizadoEm && <span>Atualizado {atualizadoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>}
+          {atualizadoEm && <span className="hidden sm:inline">Atualizado {atualizadoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>}
           <input
             ref={arquivoRef}
             type="file"
@@ -211,6 +267,10 @@ export function Pedidos({ slug }: { slug: string }) {
               if (arquivo) importarExtrato(arquivo)
             }}
           />
+          <Botao onClick={alternarSom} variante={somLigado ? 'primario' : 'padrao'} aria-pressed={somLigado}>
+            {somLigado ? <Bell className="size-4" /> : <BellOff className="size-4" />}
+            {somLigado ? 'Som ligado' : 'Aviso sonoro'}
+          </Botao>
           <Botao onClick={() => arquivoRef.current?.click()}>
             <FileUp className="size-4" /> Conferir extrato
           </Botao>
