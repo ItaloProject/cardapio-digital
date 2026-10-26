@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Bike, Check, Loader2, Phone, RefreshCw, Store, UtensilsCrossed } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Bike, Check, FileUp, Loader2, Phone, RefreshCw, Store, UtensilsCrossed, X } from 'lucide-react'
 import { api, type Pedido, type StatusPedido } from '../api'
 import { Botao, Cartao, cn } from '../ui'
+import { lerOfx, type Credito } from '../ofx'
 
 const INTERVALO_MS = 30000
 
@@ -44,6 +45,40 @@ const dinheiro = (v: string | number) => Number(v).toLocaleString('pt-BR', { sty
 const horario = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 const soNumeros = (t: string) => t.replace(/\D/g, '')
 
+interface Casamento {
+  pedido: Pedido
+  credito: Credito
+}
+
+/** Dia anterior ao pedido, para aceitar um pagamento lançado na virada do dia */
+function diaAnterior(iso: string) {
+  return new Date(new Date(iso).getTime() - 86400000).toISOString().slice(0, 10)
+}
+
+/** Casa cada crédito do extrato com um pedido Pix em aberto pelo valor exato (total + centavos) e pela data */
+function casarExtrato(pedidos: Pedido[], creditos: Credito[]) {
+  const candidatos = pedidos.filter((p) => p.pagamento === 'Pix' && p.pagamento_status !== 'pago' && p.status !== 'cancelado' && p.centavos_pix !== null)
+  const usados = new Set<string>()
+  const casamentos: Casamento[] = []
+  for (const credito of creditos) {
+    const centavos = Math.round(credito.valor * 100)
+    const pedido = candidatos.find(
+      (p) => !usados.has(p.id) && Math.round(Number(p.total) * 100) + (p.centavos_pix ?? 0) === centavos && credito.data >= diaAnterior(p.criado_em),
+    )
+    if (pedido) {
+      usados.add(pedido.id)
+      casamentos.push({ pedido, credito })
+    }
+  }
+  const pagos = new Set(casamentos.map((c) => c.credito.id))
+  return { casamentos, semPedido: creditos.filter((c) => !pagos.has(c.id)) }
+}
+
+function formatarData(iso: string) {
+  const [ano, mes, dia] = iso.split('-')
+  return ano && mes && dia ? `${dia}/${mes}/${ano}` : '—'
+}
+
 export function Pedidos({ slug }: { slug: string }) {
   const [pedidos, setPedidos] = useState<Pedido[]>([])
   const [filtro, setFiltro] = useState<Filtro>('novos')
@@ -51,6 +86,8 @@ export function Pedidos({ slug }: { slug: string }) {
   const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null)
   const [trocando, setTrocando] = useState<string | null>(null)
   const [erro, setErro] = useState('')
+  const [conferencia, setConferencia] = useState<{ arquivo: string; casamentos: Casamento[]; semPedido: Credito[] } | null>(null)
+  const arquivoRef = useRef<HTMLInputElement>(null)
 
   const carregar = useCallback(async () => {
     try {
@@ -99,6 +136,49 @@ export function Pedidos({ slug }: { slug: string }) {
     }
   }
 
+  async function importarExtrato(arquivo: File) {
+    setErro('')
+    try {
+      const creditos = lerOfx(await arquivo.text())
+      if (creditos.length === 0) {
+        setErro('Nenhum crédito encontrado neste arquivo. Confira se é um extrato OFX.')
+        return
+      }
+      setConferencia({ arquivo: arquivo.name, ...casarExtrato(pedidos, creditos) })
+    } catch {
+      setErro('Não foi possível ler este arquivo.')
+    } finally {
+      if (arquivoRef.current) arquivoRef.current.value = ''
+    }
+  }
+
+  async function confirmarCasamento(c: Casamento): Promise<boolean> {
+    try {
+      await api.marcarPix(c.pedido.id, 'pago')
+      setPedidos((lista) => lista.map((x) => (x.id === c.pedido.id ? { ...x, pagamento_status: 'pago', pago_em: new Date().toISOString() } : x)))
+      setConferencia((atual) => atual && { ...atual, casamentos: atual.casamentos.filter((x) => x.pedido.id !== c.pedido.id) })
+      return true
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível confirmar o pagamento')
+      return false
+    }
+  }
+
+  async function confirmarUm(c: Casamento) {
+    setTrocando(c.pedido.id)
+    await confirmarCasamento(c)
+    setTrocando(null)
+  }
+
+  async function confirmarTodos() {
+    if (!conferencia) return
+    setTrocando('todos')
+    for (const c of conferencia.casamentos) {
+      if (!(await confirmarCasamento(c))) break
+    }
+    setTrocando(null)
+  }
+
   const grupo = FILTROS.find((f) => f.id === filtro)?.status
   const visiveis = grupo ? pedidos.filter((p) => (grupo as readonly string[]).includes(p.status)) : pedidos
   const novos = pedidos.filter((p) => p.status === 'recebido').length
@@ -121,6 +201,19 @@ export function Pedidos({ slug }: { slug: string }) {
         ))}
         <div className="ml-auto flex items-center gap-3 text-sm text-stone-500">
           {atualizadoEm && <span>Atualizado {atualizadoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>}
+          <input
+            ref={arquivoRef}
+            type="file"
+            accept=".ofx,.qfx"
+            className="hidden"
+            onChange={(e) => {
+              const arquivo = e.target.files?.[0]
+              if (arquivo) importarExtrato(arquivo)
+            }}
+          />
+          <Botao onClick={() => arquivoRef.current?.click()}>
+            <FileUp className="size-4" /> Conferir extrato
+          </Botao>
           <Botao onClick={() => carregar()} variante="fantasma" aria-label="Atualizar pedidos">
             <RefreshCw className="size-4" />
           </Botao>
@@ -128,6 +221,61 @@ export function Pedidos({ slug }: { slug: string }) {
       </div>
 
       {erro && <p className="text-sm font-semibold text-red-600">{erro}</p>}
+
+      {conferencia && (
+        <Cartao
+          titulo="Conferência do extrato"
+          descricao={`Arquivo ${conferencia.arquivo}. Confirme só os pagamentos que aparecem no seu banco.`}
+          acao={
+            <Botao variante="fantasma" onClick={() => setConferencia(null)} aria-label="Fechar conferência">
+              <X className="size-4" />
+            </Botao>
+          }
+        >
+          {conferencia.casamentos.length === 0 ? (
+            <p className="text-sm text-stone-500">Nenhum crédito corresponde a um pedido Pix em aberto.</p>
+          ) : (
+            <>
+              <ul className="divide-y divide-stone-100">
+                {conferencia.casamentos.map((c) => (
+                  <li key={c.pedido.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm">
+                    <div className="min-w-0">
+                      <p className="font-bold">
+                        Pedido #{c.pedido.numero} · {dinheiro(c.credito.valor)}
+                      </p>
+                      <p className="truncate text-xs text-stone-500">
+                        {formatarData(c.credito.data)} · {c.credito.descricao || 'Crédito sem descrição'}
+                      </p>
+                    </div>
+                    <Botao variante="primario" disabled={trocando !== null} onClick={() => confirmarUm(c)}>
+                      Confirmar
+                    </Botao>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-3 flex justify-end">
+                <Botao variante="primario" disabled={trocando !== null} onClick={confirmarTodos}>
+                  Confirmar todos ({conferencia.casamentos.length})
+                </Botao>
+              </div>
+            </>
+          )}
+          {conferencia.semPedido.length > 0 && (
+            <details className="mt-4 text-sm">
+              <summary className="cursor-pointer font-semibold text-stone-600">
+                {conferencia.semPedido.length} crédito(s) sem pedido correspondente
+              </summary>
+              <ul className="mt-2 space-y-1 text-stone-600">
+                {conferencia.semPedido.map((c) => (
+                  <li key={c.id}>
+                    {formatarData(c.data)} · {dinheiro(c.valor)} · {c.descricao || 'sem descrição'}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </Cartao>
+      )}
 
       {carregando ? (
         <p className="flex items-center gap-2 text-stone-500">
