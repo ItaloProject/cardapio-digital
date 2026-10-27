@@ -587,11 +587,12 @@ function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Ped
           </p>
           <p className="flex items-center gap-1 text-xs text-stone-700">
             <Icone className="size-3.5 shrink-0 text-acc" />
-            <span className="truncate">
+            <span>
               {modo.rotulo}
-              {p.modo === 'mesa' && p.cliente.mesa ? ` · mesa ${p.cliente.mesa}` : ''} · {p.cliente.nome || 'Sem nome'}
+              {p.modo === 'mesa' && p.cliente.mesa ? ` · mesa ${p.cliente.mesa}` : ''}
             </span>
           </p>
+          <p className="break-words text-sm font-semibold leading-snug">{p.cliente.nome || 'Sem nome'}</p>
         </div>
         <div className="flex shrink-0 flex-col items-end">
           <span className={cn('rounded-full px-2 py-0.5 text-xs font-bold', status.classe)}>{status.rotulo}</span>
@@ -602,7 +603,8 @@ function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Ped
       {pixPendente && p.centavos_pix !== null && (
         <div className={cn('flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-sm', p.pagamento_status === 'informado' ? 'bg-amber-100 text-amber-900' : 'bg-stone-100 text-stone-800')}>
           <span>
-            Pix <strong className="tabular-nums">{dinheiro(valorPix)}</strong>
+            Pix <strong className="tabular-nums">{dinheiro(valorPix)}</strong>{' '}
+            <span className="text-xs text-stone-500">(+{dinheiro((p.centavos_pix ?? 0) / 100)} identificação)</span>
           </span>
           <span className="text-xs font-bold uppercase tracking-wide">{PIX[p.pagamento_status].rotulo}</span>
         </div>
@@ -651,7 +653,7 @@ function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Ped
 
         <div className="flex items-baseline justify-between gap-2">
           <p className="text-stone-600">
-            {p.pagamento}
+            Pagamento: <span className="font-semibold">{p.pagamento}</span>
             {p.troco && <span className="text-xs"> · troco para {p.troco}</span>}
             {p.modo === 'entrega' && (
               <span className="text-xs text-stone-500"> · taxa {taxa > 0 ? dinheiro(taxa) : 'grátis'}</span>
