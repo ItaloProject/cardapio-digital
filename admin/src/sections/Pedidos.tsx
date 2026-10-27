@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bell, BellOff, Bike, Check, FileUp, Loader2, Phone, RefreshCw, Smartphone, Store, UtensilsCrossed, X } from 'lucide-react'
+import { Bell, BellOff, Bike, Check, Loader2, Phone, Smartphone, Store, UtensilsCrossed, X } from 'lucide-react'
 import { api, type Pedido, type StatusPedido } from '../api'
 import { Botao, Cartao, cn } from '../ui'
 import { lerOfx, type Credito } from '../ofx'
@@ -114,7 +114,7 @@ function tocarAviso(contexto: AudioContext) {
   }
 }
 
-export function Pedidos({ slug }: { slug: string }) {
+export function Pedidos({ slug, onVerTelegram }: { slug: string; onVerTelegram?: () => void }) {
   const [pedidos, setPedidos] = useState<Pedido[]>([])
   // Relógio para atualizar o "há X min" dos cartões sem precisar recarregar a lista
   const [agora, setAgora] = useState(() => Date.now())
@@ -124,7 +124,6 @@ export function Pedidos({ slug }: { slug: string }) {
   }, [])
   const [filtro, setFiltro] = useState<Filtro>('novos')
   const [carregando, setCarregando] = useState(true)
-  const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null)
   const [trocando, setTrocando] = useState<string | null>(null)
   const [erro, setErro] = useState('')
   const [conferencia, setConferencia] = useState<{ arquivo: string; casamentos: Casamento[]; semPedido: Credito[] } | null>(null)
@@ -194,6 +193,7 @@ export function Pedidos({ slug }: { slug: string }) {
   }
 
   const [somLigado, setSomLigado] = useState(false)
+  const [menuAlertas, setMenuAlertas] = useState(false)
   // Números dos pedidos que acabaram de chegar; o aviso some sozinho depois de alguns segundos
   const [chegada, setChegada] = useState<number[] | null>(null)
   useEffect(() => {
@@ -246,7 +246,6 @@ export function Pedidos({ slug }: { slug: string }) {
       if (chegaram.length > 0) setChegada(chegaram.map((p) => p.numero))
       conhecidos.current = new Set(lista.map((p) => p.id))
       setPedidos(lista)
-      setAtualizadoEm(new Date())
       setErro('')
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Falha ao carregar pedidos')
@@ -334,19 +333,24 @@ export function Pedidos({ slug }: { slug: string }) {
     setTrocando(null)
   }
 
+  // "Novos" mostra só os pedidos das últimas 12 horas; os antigos continuam em "Todos"
+  const recente = (p: Pedido) => agora - Date.parse(p.criado_em) < 12 * 60 * 60 * 1000
+  const novoRecente = (p: Pedido) => p.status === 'recebido' && recente(p)
   const grupo = FILTROS.find((f) => f.id === filtro)?.status
-  const visiveis = grupo ? pedidos.filter((p) => (grupo as readonly string[]).includes(p.status)) : pedidos
-  const novos = pedidos.filter((p) => p.status === 'recebido').length
+  const visiveis = filtro === 'novos' ? pedidos.filter(novoRecente) : grupo ? pedidos.filter((p) => (grupo as readonly string[]).includes(p.status)) : pedidos
+  const novos = pedidos.filter(novoRecente).length
+  const antigos = pedidos.filter((p) => p.status === 'recebido' && !recente(p)).length
 
   /** Quantidade de pedidos em cada filtro, para o lojista ver de uma vez onde estão as pendências */
   function contarFiltro(id: Filtro) {
+    if (id === 'novos') return pedidos.filter((p) => p.status === 'recebido' && agora - Date.parse(p.criado_em) < 12 * 60 * 60 * 1000).length
     const grupo = FILTROS.find((f) => f.id === id)?.status
     return grupo ? pedidos.filter((p) => (grupo as readonly string[]).includes(p.status)).length : pedidos.length
   }
 
   return (
     <div className="space-y-4">
-      <ResumoDia pedidos={pedidos} agora={new Date(agora)} />
+      <ResumoDia pedidos={pedidos} agora={new Date(agora)} onConferirExtrato={() => arquivoRef.current?.click()} />
       {chegada && (
         <div className="fixed inset-x-4 top-20 z-50 flex items-center justify-between gap-3 rounded-2xl bg-acc px-4 py-3 text-white shadow-xl sm:inset-x-auto sm:right-8 sm:w-96">
           <div className="min-w-0">
@@ -390,8 +394,7 @@ export function Pedidos({ slug }: { slug: string }) {
             </span>
           </button>
         ))}
-        <div className="fixed inset-x-0 bottom-[4.5rem] z-30 flex items-center gap-2 overflow-x-auto border-t border-stone-200 bg-white/95 px-4 py-2.5 text-sm text-stone-500 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur sm:static sm:ml-auto sm:gap-3 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
-          {atualizadoEm && <span className="hidden sm:inline">Atualizado {atualizadoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>}
+        <div className="fixed inset-x-0 bottom-[4.5rem] z-30 flex items-center justify-end gap-2 border-t border-stone-200 bg-white/95 px-4 py-2.5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
           <input
             ref={arquivoRef}
             type="file"
@@ -402,30 +405,60 @@ export function Pedidos({ slug }: { slug: string }) {
               if (arquivo) importarExtrato(arquivo)
             }}
           />
-          {(notificacoes === 'ligadas' || notificacoes === 'desligadas' || notificacoes === 'negadas') && (
-            <Botao
-              onClick={notificacoes === 'ligadas' ? desativarNotificacoes : ativarNotificacoes}
-              variante={notificacoes === 'ligadas' ? 'primario' : 'padrao'}
-              disabled={notificacoes === 'negadas'}
-              title={notificacoes === 'negadas' ? 'Permissão bloqueada no navegador. Libere nas configurações do site.' : undefined}
-            >
-              <Smartphone className="size-4" />
-              {notificacoes === 'ligadas' ? 'Notificações ligadas' : notificacoes === 'negadas' ? 'Notificações bloqueadas' : 'Ativar notificações'}
+          <div className="relative">
+            <Botao onClick={() => setMenuAlertas((v) => !v)} variante={notificacoes === 'ligadas' || somLigado ? 'primario' : 'padrao'} aria-expanded={menuAlertas}>
+              <Bell className="size-4" /> Alertas
             </Botao>
-          )}
-          <Botao onClick={alternarSom} variante={somLigado ? 'primario' : 'padrao'} aria-pressed={somLigado}>
-            {somLigado ? <Bell className="size-4" /> : <BellOff className="size-4" />}
-            {somLigado ? 'Som ligado' : 'Aviso sonoro'}
-          </Botao>
-          <Botao onClick={() => arquivoRef.current?.click()}>
-            <FileUp className="size-4" /> Conferir extrato
-          </Botao>
-          <Botao onClick={() => carregar()} variante="fantasma" aria-label="Atualizar pedidos">
-            <RefreshCw className="size-4" />
-          </Botao>
+            {menuAlertas && (
+              <div className="absolute bottom-full right-0 z-40 mb-2 w-72 space-y-4 rounded-2xl border border-stone-200 bg-white p-4 text-stone-800 shadow-xl sm:bottom-auto sm:top-full sm:mb-0 sm:mt-2">
+                <div>
+                  <p className="font-bold">Notificação no celular</p>
+                  <p className="text-xs text-stone-500">Chega mesmo com o painel fechado.</p>
+                  <div className="mt-2">
+                    {notificacoes === 'desligadas' && (
+                      <Botao onClick={ativarNotificacoes} variante="primario" className="w-full">
+                        <Smartphone className="size-4" /> Ativar
+                      </Botao>
+                    )}
+                    {notificacoes === 'ligadas' && (
+                      <Botao onClick={desativarNotificacoes} className="w-full">
+                        <Smartphone className="size-4" /> Desativar
+                      </Botao>
+                    )}
+                    {notificacoes === 'negadas' && <p className="text-sm text-red-600">Bloqueada no navegador. Libere nas configurações do site.</p>}
+                    {notificacoes === 'instalar' && <p className="text-sm text-stone-600">No iPhone, adicione o painel à tela inicial antes de ativar.</p>}
+                    {notificacoes === 'indisponivel' && <p className="text-sm text-stone-600">Este navegador não recebe notificações.</p>}
+                  </div>
+                </div>
+                <div>
+                  <p className="font-bold">Aviso sonoro</p>
+                  <p className="text-xs text-stone-500">Toca enquanto este painel estiver aberto.</p>
+                  <Botao onClick={alternarSom} variante={somLigado ? 'primario' : 'padrao'} aria-pressed={somLigado} className="mt-2 w-full">
+                    {somLigado ? <Bell className="size-4" /> : <BellOff className="size-4" />}
+                    {somLigado ? 'Desligar som' : 'Ligar som'}
+                  </Botao>
+                </div>
+                {onVerTelegram && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuAlertas(false)
+                      onVerTelegram()
+                    }}
+                    className="w-full text-left text-sm font-bold text-acc hover:underline"
+                  >
+                    Ver como chega no Telegram
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
+      {antigos > 0 && filtro === 'novos' && (
+        <p className="text-xs text-stone-500">{antigos} pedido(s) de mais de 12 horas ainda sem andamento estão em Todos.</p>
+      )}
       {erro && <p className="text-sm font-semibold text-red-600">{erro}</p>}
 
       {notificacoes === 'instalar' && (

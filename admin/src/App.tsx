@@ -145,6 +145,7 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
   const [previaUrl, setPreviaUrl] = useState<string | null>(null)
   const previaCarregando = false
   const [previaMovel, setPreviaMovel] = useState(false)
+  const [telegramAberta, setTelegramAberta] = useState(false)
   const [novaAberta, setNovaAberta] = useState(false)
   const [erro, setErro] = useState('')
 
@@ -265,18 +266,18 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
           </div>
 
           <div className="ml-auto flex items-center gap-3 text-sm font-semibold text-stone-500">
-            {estado === 'salvo' && (
+            {aba !== 'pedidos' && estado === 'salvo' && (
               <span className="flex items-center gap-1.5 text-green-700">
                 <Check className="size-4" /> Salvo
               </span>
             )}
-            {(estado === 'pendente' || estado === 'salvando') && (
+            {aba !== 'pedidos' && (estado === 'pendente' || estado === 'salvando') && (
               <span className="flex items-center gap-1.5">
                 <Loader2 className="size-4 animate-spin" /> Salvando…
               </span>
             )}
-            {estado === 'erro' && <span className="text-red-600">Erro ao salvar</span>}
-            <Botao className="xl:hidden" onClick={() => setPreviaMovel(true)}>
+            {aba !== 'pedidos' && estado === 'erro' && <span className="text-red-600">Erro ao salvar</span>}
+            <Botao className={cn('xl:hidden', aba === 'pedidos' && 'hidden')} onClick={() => setPreviaMovel(true)}>
               <Eye className="size-4" /> Prévia
             </Botao>
             <span className="hidden text-xs text-stone-400 md:inline">{usuario}</span>
@@ -287,7 +288,7 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-[1700px] gap-6 px-4 pb-40 pt-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:pb-6 xl:grid-cols-[13rem_minmax(0,1fr)_26rem]">
+      <div className={cn('mx-auto grid max-w-[1700px] gap-6 px-4 pb-40 pt-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:pb-6', aba === 'pedidos' && !telegramAberta ? 'xl:grid-cols-[13rem_minmax(0,1fr)]' : 'xl:grid-cols-[13rem_minmax(0,1fr)_26rem]')}>
         <nav className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around gap-1 border-t border-stone-200 bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur lg:sticky lg:top-24 lg:h-fit lg:flex-col lg:justify-start lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
           {abasVisiveis.map(({ id, rotulo, icone: Icone }) => (
             <button
@@ -316,7 +317,7 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
             <>
               <h1 className="mb-5 text-2xl font-extrabold">{ABAS.find((a) => a.id === aba)?.rotulo}</h1>
               {aba === 'loja' && <Loja slug={slug} pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
-              {aba === 'pedidos' && slug && <Pedidos slug={slug} />}
+              {aba === 'pedidos' && slug && <Pedidos slug={slug} onVerTelegram={() => setTelegramAberta(true)} />}
               {aba === 'horarios' &&<Horarios pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
               {aba === 'atendimento' && slug && <Atendimento slug={slug} pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
               {aba === 'cardapio' && <CardapioEditor slug={slug} cardapio={dados.cardapio} onChange={(cardapio) => alterar({ ...dados, cardapio })} />}
@@ -325,11 +326,17 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
           )}
         </main>
 
-        <aside className="hidden xl:block">
-          <div className="sticky top-24 h-[calc(100dvh-8rem)]">
-            {aba === 'pedidos' && slug ? <PreviaTelegram slug={slug} nome={dados?.pizzaria.nome ?? ''} /> : <Previa url={previaUrl} carregando={previaCarregando} />}
-          </div>
-        </aside>
+        {(aba !== 'pedidos' || telegramAberta) && (
+          <aside className="hidden xl:block">
+            <div className="sticky top-24 h-[calc(100dvh-8rem)]">
+              {aba === 'pedidos' && slug ? (
+                <PreviaTelegram slug={slug} nome={dados?.pizzaria.nome ?? ''} onFechar={() => setTelegramAberta(false)} />
+              ) : (
+                <Previa url={previaUrl} carregando={previaCarregando} />
+              )}
+            </div>
+          </aside>
+        )}
       </div>
 
       {previaMovel && (

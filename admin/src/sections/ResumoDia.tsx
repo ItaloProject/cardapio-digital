@@ -1,7 +1,7 @@
-import { Banknote, Bike, Receipt, ShoppingBag, Store, UtensilsCrossed, Wallet } from 'lucide-react'
+import { Banknote, Bike, FileUp, Receipt, Store, UtensilsCrossed, Wallet } from 'lucide-react'
 import type { Pedido } from '../api'
 import { resumoDoDia } from '../resumo'
-import { Cartao, cn } from '../ui'
+import { Botao, Cartao, cn } from '../ui'
 
 const moeda = (valor: number) => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
@@ -18,12 +18,20 @@ function Indicador({ rotulo, valor, detalhe, icone: Icone, destaque }: { rotulo:
 }
 
 /** Números do dia da pizzaria, no topo da aba Pedidos */
-export function ResumoDia({ pedidos, agora }: { pedidos: Pedido[]; agora: Date }) {
+export function ResumoDia({ pedidos, agora, onConferirExtrato }: { pedidos: Pedido[]; agora: Date; onConferirExtrato: () => void }) {
   const r = resumoDoDia(pedidos, agora)
   const semVendas = r.pedidos === 0
 
   return (
-    <Cartao titulo="Resumo de hoje" descricao={semVendas ? 'Nenhum pedido válido hoje até agora.' : `${r.pedidos} pedido(s) · ${r.cancelados} cancelado(s)`}>
+    <Cartao
+      titulo="Resumo de hoje"
+      descricao={semVendas ? 'Nenhum pedido válido hoje até agora.' : `${r.pedidos} pedido(s) · ${r.cancelados} cancelado(s)`}
+      acao={
+        <Botao onClick={onConferirExtrato}>
+          <FileUp className="size-4" /> Conferir extrato
+        </Botao>
+      }
+    >
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Indicador rotulo="Vendido" valor={moeda(r.valorVendido)} detalhe={semVendas ? undefined : `Ticket médio ${moeda(r.ticketMedio)}`} icone={Receipt} />
         <Indicador
@@ -41,9 +49,6 @@ export function ResumoDia({ pedidos, agora }: { pedidos: Pedido[]; agora: Date }
           icone={r.porModo.entrega >= r.porModo.retirada + r.porModo.mesa ? Bike : r.porModo.retirada >= r.porModo.mesa ? Store : UtensilsCrossed}
         />
       </div>
-      <p className="mt-3 flex items-center gap-1.5 text-xs text-stone-500">
-        <ShoppingBag className="size-3.5" /> Considera os pedidos mais recentes carregados na lista.
-      </p>
     </Cartao>
   )
 }

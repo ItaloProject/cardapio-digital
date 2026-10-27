@@ -81,7 +81,7 @@ function destacar(linha: string, indice: number) {
 }
 
 /** Mostra, como num chat do Telegram, os alertas que o bot enviou para os pedidos mais recentes */
-export function PreviaTelegram({ slug, nome }: { slug: string; nome: string }) {
+export function PreviaTelegram({ slug, nome, onFechar }: { slug: string; nome: string; onFechar?: () => void }) {
   const [pedidos, setPedidos] = useState<Pedido[]>([])
   const [erro, setErro] = useState('')
   const [longe, setLonge] = useState(false)
@@ -130,6 +130,11 @@ export function PreviaTelegram({ slug, nome }: { slug: string; nome: string }) {
           <p className="truncate font-bold">muvo_pedidos_cardapio_bot</p>
           <p className="text-xs text-stone-400">bot</p>
         </div>
+        {onFechar && (
+          <button type="button" onClick={onFechar} aria-label="Fechar prévia" className="ml-auto grid size-8 place-items-center rounded-full text-stone-300 hover:bg-white/10">
+            ✕
+          </button>
+        )}
       </header>
 
       <div ref={conversa} onScroll={aoRolar} className="flex-1 space-y-3 overflow-y-auto p-4">
