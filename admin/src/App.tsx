@@ -287,20 +287,20 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-[1700px] gap-6 px-4 py-6 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)_26rem]">
-        <nav className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4 lg:sticky lg:top-24 lg:mx-0 lg:h-fit lg:flex-col lg:px-0">
+      <div className="mx-auto grid max-w-[1700px] gap-6 px-4 pb-40 pt-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:pb-6 xl:grid-cols-[13rem_minmax(0,1fr)_26rem]">
+        <nav className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around gap-1 border-t border-stone-200 bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur lg:sticky lg:top-24 lg:h-fit lg:flex-col lg:justify-start lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
           {abasVisiveis.map(({ id, rotulo, icone: Icone }) => (
             <button
               key={id}
               type="button"
               onClick={() => setAba(id)}
               className={cn(
-                'flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-sm font-bold transition',
-                aba === id ? 'bg-acc text-white shadow-sm' : 'text-stone-700 hover:bg-stone-200/70',
+                'flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-1.5 py-1 text-[11px] font-bold transition lg:flex-row lg:gap-2.5 lg:px-3.5 lg:py-2.5 lg:text-left lg:text-sm',
+                aba === id ? 'text-acc lg:bg-acc lg:text-white lg:shadow-sm' : 'text-stone-500 hover:text-stone-800 lg:text-stone-700 lg:hover:bg-stone-200/70',
               )}
             >
-              <Icone className="size-[18px]" />
-              {rotulo}
+              <Icone className="size-5 shrink-0 lg:size-[18px]" />
+              <span className="max-w-full truncate">{rotulo}</span>
             </button>
           ))}
         </nav>

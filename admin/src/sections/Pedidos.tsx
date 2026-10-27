@@ -193,6 +193,13 @@ export function Pedidos({ slug }: { slug: string }) {
   }
 
   const [somLigado, setSomLigado] = useState(false)
+  // Números dos pedidos que acabaram de chegar; o aviso some sozinho depois de alguns segundos
+  const [chegada, setChegada] = useState<number[] | null>(null)
+  useEffect(() => {
+    if (!chegada) return
+    const timer = window.setTimeout(() => setChegada(null), 8000)
+    return () => window.clearTimeout(timer)
+  }, [chegada])
   const somRef = useRef(false)
   const audioRef = useRef<AudioContext | null>(null)
   const conhecidos = useRef<Set<string> | null>(null)
@@ -233,6 +240,9 @@ export function Pedidos({ slug }: { slug: string }) {
       if (anteriores && somRef.current && audioRef.current && lista.some((p) => p.status === 'recebido' && !anteriores.has(p.id))) {
         tocarAviso(audioRef.current)
       }
+      // Aviso visual na tela para o pedido novo, mesmo com o som desligado
+      const chegaram = anteriores ? lista.filter((p) => p.status === 'recebido' && !anteriores.has(p.id)) : []
+      if (chegaram.length > 0) setChegada(chegaram.map((p) => p.numero))
       conhecidos.current = new Set(lista.map((p) => p.id))
       setPedidos(lista)
       setAtualizadoEm(new Date())
@@ -335,13 +345,35 @@ export function Pedidos({ slug }: { slug: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+      {chegada && (
+        <div className="fixed inset-x-4 top-20 z-50 flex items-center justify-between gap-3 rounded-2xl bg-acc px-4 py-3 text-white shadow-xl sm:inset-x-auto sm:right-8 sm:w-96">
+          <div className="min-w-0">
+            <p className="font-extrabold">{chegada.length > 1 ? `${chegada.length} pedidos novos` : `Pedido novo #${chegada[0]}`}</p>
+            <p className="text-sm text-white/80">Chegou agora na fila de novos.</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              onClick={() => {
+                setFiltro('novos')
+                setChegada(null)
+              }}
+              className="h-9 rounded-xl bg-white px-3 text-sm font-bold text-acc"
+            >
+              Ver
+            </button>
+            <button onClick={() => setChegada(null)} aria-label="Fechar aviso" className="grid size-9 place-items-center rounded-xl hover:bg-white/15">
+              <X className="size-4" />
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         {FILTROS.map((f) => (
           <button
             key={f.id}
             onClick={() => setFiltro(f.id)}
             className={cn(
-              'h-9 rounded-full px-4 text-sm font-bold transition',
+              'h-9 shrink-0 rounded-full px-4 text-sm font-bold transition',
               filtro === f.id ? 'bg-acc text-white' : 'bg-white text-stone-700 ring-1 ring-stone-200 hover:bg-stone-50',
             )}
           >
@@ -356,7 +388,7 @@ export function Pedidos({ slug }: { slug: string }) {
             </span>
           </button>
         ))}
-        <div className="ml-auto flex items-center gap-3 text-sm text-stone-500">
+        <div className="fixed inset-x-0 bottom-[4.5rem] z-30 flex items-center gap-2 overflow-x-auto border-t border-stone-200 bg-white/95 px-4 py-2.5 text-sm text-stone-500 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur sm:static sm:ml-auto sm:gap-3 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none">
           {atualizadoEm && <span className="hidden sm:inline">Atualizado {atualizadoEm.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>}
           <input
             ref={arquivoRef}
@@ -502,7 +534,7 @@ function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Ped
           )}
         </div>
         <div className="flex flex-col items-end gap-1.5">
-          <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold', status.classe)}>{status.rotulo}</span>
+          <span className={cn('rounded-full px-3 py-1.5 text-sm font-bold', status.classe)}>{status.rotulo}</span>
           {atrasado && <span className="rounded-full bg-red-600 px-2.5 py-1 text-xs font-bold text-white">Atrasado</span>}
         </div>
       </header>
@@ -559,10 +591,16 @@ function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Ped
           {p.troco && <span> · troco para {p.troco}</span>}
         </p>
         {p.pagamento === 'Pix' && p.centavos_pix !== null && (
-          <p className="rounded-lg bg-stone-100 px-3 py-2 text-sm">
-            Valor Pix esperado: <span className="font-extrabold tabular-nums">{dinheiro(Number(p.total) + p.centavos_pix / 100)}</span>
-            <span className="block text-xs text-stone-500">Confira este valor exato no extrato antes de confirmar.</span>
-          </p>
+          <div
+            className={cn(
+              'rounded-xl border-2 px-3 py-2.5 text-sm',
+              p.pagamento_status === 'pago' ? 'border-green-300 bg-green-50' : 'border-amber-300 bg-amber-50',
+            )}
+          >
+            <p className="text-xs font-bold uppercase tracking-wide text-stone-500">Valor Pix esperado</p>
+            <p className="text-2xl font-extrabold tabular-nums">{dinheiro(Number(p.total) + p.centavos_pix / 100)}</p>
+            <p className="text-xs text-stone-600">Confira este valor exato no extrato antes de confirmar.</p>
+          </div>
         )}
         {p.pagamento === 'Pix' && (
           <div className="flex items-center justify-between gap-2 pt-1">
