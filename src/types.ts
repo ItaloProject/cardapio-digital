@@ -9,6 +9,15 @@ export interface Horario {
   fecha: string
 }
 
+/** Data especial: fechado naquele dia, ou com horário próprio só para ele (AAAA-MM-DD) */
+export interface Excecao {
+  data: string
+  fechado?: boolean
+  abre?: string
+  fecha?: string
+  motivo?: string
+}
+
 export interface Pizzaria {
   nome: string
   slogan: string
@@ -20,6 +29,8 @@ export interface Pizzaria {
   endereco?: string
   instagram?: string
   horarios: Horario[]
+  /** Datas especiais: fechado num dia, ou horário diferente só naquele dia */
+  excecoes?: Excecao[]
   avisos: string[]
   tema: {
     cor: string

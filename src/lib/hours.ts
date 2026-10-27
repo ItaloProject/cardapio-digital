@@ -1,4 +1,4 @@
-import type { Horario } from '@/types'
+import type { Excecao, Horario } from '@/types'
 
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 export const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
@@ -49,11 +49,29 @@ export function horarioNoFuso(agora: Date): { dia: number; hora: number; minuto:
   }
 }
 
-export function statusAgora(horarios: Horario[], agora = new Date()): StatusLoja {
+/** Data de hoje no fuso da pizzaria, no formato AAAA-MM-DD */
+export function dataNoFuso(agora: Date): string {
+  return agora.toLocaleDateString('en-CA', { timeZone: FUSO })
+}
+
+/** Horários com a data especial de hoje aplicada: fechado remove o dia; horário próprio substitui o dia */
+export function horariosEfetivos(horarios: Horario[], excecoes: Excecao[] = [], agora = new Date()): Horario[] {
+  const excecao = excecoes.find((e) => e.data === dataNoFuso(agora))
+  if (!excecao) return horarios
+  const { dia } = horarioNoFuso(agora)
+  const semHoje = horarios.map((h) => ({ ...h, dias: h.dias.filter((d) => d !== dia) })).filter((h) => h.dias.length > 0)
+  if (excecao.fechado) return semHoje
+  if (!excecao.abre || !excecao.fecha) return horarios
+  return [...semHoje, { abre: excecao.abre, fecha: excecao.fecha, dias: [dia] }]
+}
+
+export function statusAgora(horarios: Horario[], agora = new Date(), excecoes: Excecao[] = []): StatusLoja {
+  const excecao = excecoes.find((e) => e.data === dataNoFuso(agora))
+  if (excecao?.fechado) return { aberto: false, texto: excecao.motivo ? `Fechado hoje · ${excecao.motivo}` : 'Fechado hoje' }
   if (!horarios.length) return { aberto: true, texto: 'Aberto' }
   const { dia, hora, minuto } = horarioNoFuso(agora)
   const t = dia * 1440 + hora * 60 + minuto
-  const lista = janelas(horarios)
+  const lista = janelas(horariosEfetivos(horarios, excecoes, agora))
 
   for (const j of lista) {
     for (const offset of [0, SEMANA]) {
@@ -98,7 +116,9 @@ export function resumoHorarios(horarios: Horario[]) {
 }
 
 /** Faixas de horário de hoje (no fuso da pizzaria), ex.: ["18:00 às 23:00"]. Lista vazia = fechado hoje. */
-export function horariosDeHoje(horarios: Horario[], agora = new Date()): string[] {
+export function horariosDeHoje(horarios: Horario[], agora = new Date(), excecoes: Excecao[] = []): string[] {
   const { dia } = horarioNoFuso(agora)
-  return horarios.filter((h) => h.dias.includes(dia)).map((h) => `${h.abre} às ${h.fecha}`)
+  return horariosEfetivos(horarios, excecoes, agora)
+    .filter((h) => h.dias.includes(dia))
+    .map((h) => `${h.abre} às ${h.fecha}`)
 }

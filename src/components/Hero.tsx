@@ -54,10 +54,10 @@ const ehImagem = (valor: string) => /^(https?:\/\/|\/|\.\/)|\.(png|jpe?g|webp|sv
 
 export function Hero({ escuro, alternarTema }: Props) {
   const logoImagem = ehImagem(pizzaria.logo)
-  const [status, setStatus] = useState(() => statusAgora(pizzaria.horarios))
+  const [status, setStatus] = useState(() => statusAgora(pizzaria.horarios, new Date(), pizzaria.excecoes))
   const [verHorarios, setVerHorarios] = useState(false)
   useEffect(() => {
-    const id = setInterval(() => setStatus(statusAgora(pizzaria.horarios)), 30_000)
+    const id = setInterval(() => setStatus(statusAgora(pizzaria.horarios, new Date(), pizzaria.excecoes)), 30_000)
     return () => clearInterval(id)
   }, [])
 
@@ -149,7 +149,7 @@ export function Hero({ escuro, alternarTema }: Props) {
                 aria-expanded={verHorarios}
                 className="text-sm font-semibold text-white/90 underline-offset-4 hover:underline"
               >
-                {horariosDeHoje(pizzaria.horarios).length > 0 ? `Hoje: ${horariosDeHoje(pizzaria.horarios).join(' e ')}` : 'Fechado hoje'}
+                {horariosDeHoje(pizzaria.horarios, new Date(), pizzaria.excecoes).length > 0 ? `Hoje: ${horariosDeHoje(pizzaria.horarios, new Date(), pizzaria.excecoes).join(' e ')}` : 'Fechado hoje'}
                 {' · '}
                 {verHorarios ? 'ocultar horários' : 'ver horários'}
               </button>
