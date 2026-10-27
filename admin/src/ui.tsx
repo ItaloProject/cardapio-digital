@@ -118,7 +118,7 @@ export function Botao({
       type="button"
       {...props}
       className={cn(
-        'inline-flex h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-bold transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-bold transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50',
         variante === 'primario' && 'bg-acc text-white hover:bg-acc-dark',
         variante === 'padrao' && 'border border-stone-300 bg-white hover:bg-stone-50',
         variante === 'perigo' && 'border border-red-200 bg-white text-red-600 hover:bg-red-50',
