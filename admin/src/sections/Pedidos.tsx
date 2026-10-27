@@ -562,7 +562,7 @@ const PIX: Record<Pedido['pagamento_status'], { rotulo: string; classe: string }
 
 const horaCurta = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 
-/** Cartão do pedido: próxima ação e Pix à vista, com os detalhes sempre visíveis */
+/** Cartão do pedido, enxuto: próxima ação e Pix à vista, com os detalhes sempre visíveis */
 function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Pedido; agora: number; ocupado: boolean; onMudar: (s: StatusPedido) => void; onPix: (pago: boolean) => void }) {
   const modo = MODO[p.modo]
   const Icone = modo.icone
@@ -579,28 +579,28 @@ function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Ped
   const valorPix = Number(p.total) + (p.centavos_pix ?? 0) / 100
 
   return (
-    <Cartao compacto className={cn('flex flex-col gap-3', atrasado && 'border-red-400 ring-2 ring-red-200')}>
-      <div className="flex items-start justify-between gap-3">
+    <Cartao compacto className={cn('flex flex-col gap-2', atrasado && 'border-red-400 ring-2 ring-red-200')}>
+      <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-lg font-extrabold">
-            #{p.numero} <span className="text-sm font-semibold text-stone-500">{horaCurta(p.criado_em)}</span>
+          <p className="font-extrabold leading-tight">
+            #{p.numero} <span className="text-xs font-semibold text-stone-500">{horaCurta(p.criado_em)}</span>
           </p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-sm text-stone-700">
-            <Icone className="size-4 shrink-0 text-acc" />
+          <p className="flex items-center gap-1 text-xs text-stone-700">
+            <Icone className="size-3.5 shrink-0 text-acc" />
             <span className="truncate">
               {modo.rotulo}
               {p.modo === 'mesa' && p.cliente.mesa ? ` · mesa ${p.cliente.mesa}` : ''} · {p.cliente.nome || 'Sem nome'}
             </span>
           </p>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
-          <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold', status.classe)}>{status.rotulo}</span>
+        <div className="flex shrink-0 flex-col items-end">
+          <span className={cn('rounded-full px-2 py-0.5 text-xs font-bold', status.classe)}>{status.rotulo}</span>
           {aberto && <span className={cn('text-xs font-bold', atrasado ? 'text-red-600' : 'text-stone-500')}>há {formatarTempo(minutos)}</span>}
         </div>
       </div>
 
       {pixPendente && p.centavos_pix !== null && (
-        <div className={cn('flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm', p.pagamento_status === 'informado' ? 'bg-amber-100 text-amber-900' : 'bg-stone-100 text-stone-800')}>
+        <div className={cn('flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-sm', p.pagamento_status === 'informado' ? 'bg-amber-100 text-amber-900' : 'bg-stone-100 text-stone-800')}>
           <span>
             Pix <strong className="tabular-nums">{dinheiro(valorPix)}</strong>
           </span>
@@ -624,64 +624,64 @@ function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Ped
         </div>
       )}
 
-      <div className="space-y-3 border-t border-stone-100 pt-3 text-sm">
-        {fone && (
-          <a href={`https://wa.me/55${fone}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-stone-700 hover:underline">
-            <Phone className="size-3.5" /> {p.cliente.telefone}
-          </a>
-        )}
-        {p.modo === 'entrega' && p.cliente.endereco && (
-          <p className="text-stone-700">
-            {p.cliente.endereco}
-            {p.cliente.referencia && <span className="block text-stone-500">Ref.: {p.cliente.referencia}</span>}
-          </p>
-        )}
-        <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200">
+      <div className="space-y-2 border-t border-stone-100 pt-2 text-sm">
+        <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200">
           {p.itens.map((i, idx) => (
-            <li key={idx} className="px-3 py-2">
-              <p className="font-semibold">
+            <li key={idx} className="px-2.5 py-1.5">
+              <p className="font-semibold leading-snug">
                 {i.qtd}× {i.nome}
                 {i.variante ? ` (${i.variante})` : ''}
               </p>
-              {i.detalhes.length > 0 && <p className="text-xs text-stone-500">{i.detalhes.join(' · ')}</p>}
-              {i.obs && <p className="text-xs italic text-stone-600">Obs.: {i.obs}</p>}
+              {(i.detalhes.length > 0 || i.obs) && (
+                <p className="text-xs leading-snug text-stone-500">
+                  {i.detalhes.join(' · ')}
+                  {i.obs && <span className="italic"> · Obs.: {i.obs}</span>}
+                </p>
+              )}
             </li>
           ))}
         </ul>
-        <div className="space-y-1">
-          <div className="flex justify-between text-stone-500">
-            <span>Subtotal</span>
-            <span className="tabular-nums">{dinheiro(p.subtotal)}</span>
-          </div>
-          {p.modo === 'entrega' && (
-            <div className="flex justify-between text-stone-500">
-              <span>Taxa de entrega</span>
-              <span className="tabular-nums">{taxa > 0 ? dinheiro(taxa) : 'Grátis'}</span>
-            </div>
-          )}
-          <div className="flex justify-between font-extrabold">
-            <span>Total</span>
-            <span className="tabular-nums">{dinheiro(p.total)}</span>
-          </div>
-          <p className="text-stone-600">
-            Pagamento: <span className="font-semibold">{p.pagamento}</span>
-            {p.troco && <span> · troco para {p.troco}</span>}
-          </p>
-        </div>
-        {p.pagamento === 'Pix' && p.pagamento_status === 'pago' && (
-          <button type="button" disabled={ocupado} onClick={() => onPix(false)} className="text-xs font-bold text-stone-500 hover:underline">
-            Desfazer confirmação do Pix
-          </button>
-        )}
-      </div>
 
-      {cancelar && (
-        <div className="flex justify-end text-xs">
-          <button type="button" disabled={ocupado} onClick={() => onMudar(cancelar.status)} className="font-bold text-red-600 hover:underline">
-            Cancelar
-          </button>
+        {p.modo === 'entrega' && p.cliente.endereco && (
+          <p className="text-xs leading-snug text-stone-700">
+            {p.cliente.endereco}
+            {p.cliente.referencia && <span className="text-stone-500"> · Ref.: {p.cliente.referencia}</span>}
+          </p>
+        )}
+
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="text-stone-600">
+            {p.pagamento}
+            {p.troco && <span className="text-xs"> · troco para {p.troco}</span>}
+            {p.modo === 'entrega' && (
+              <span className="text-xs text-stone-500"> · taxa {taxa > 0 ? dinheiro(taxa) : 'grátis'}</span>
+            )}
+          </p>
+          <p className="font-extrabold tabular-nums">Total {dinheiro(p.total)}</p>
         </div>
-      )}
+
+        <div className="flex items-center justify-between gap-3 text-xs">
+          {fone ? (
+            <a href={`https://wa.me/55${fone}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-stone-700 hover:underline">
+              <Phone className="size-3" /> {p.cliente.telefone}
+            </a>
+          ) : (
+            <span />
+          )}
+          <div className="flex items-center gap-3">
+            {p.pagamento === 'Pix' && p.pagamento_status === 'pago' && (
+              <button type="button" disabled={ocupado} onClick={() => onPix(false)} className="font-bold text-stone-500 hover:underline">
+                Desfazer Pix
+              </button>
+            )}
+            {cancelar && (
+              <button type="button" disabled={ocupado} onClick={() => onMudar(cancelar.status)} className="font-bold text-red-600 hover:underline">
+                Cancelar
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
     </Cartao>
   )
 }
