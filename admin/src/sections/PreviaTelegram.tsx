@@ -4,11 +4,45 @@ import { api, type Pedido } from '../api'
 const INTERVALO_MS = 20000
 const PAINEL = 'painel-cardapio.pages.dev'
 
-const moeda = (valor: string | number) => Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+const moeda = (valor: number) => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
+
+/** Monta as linhas do alerta com o mesmo conteúdo que o bot envia no Telegram */
+function linhasDoAlerta(p: Pedido, nome: string): string[] {
+  const total = Number(p.total)
+  const linhas: string[] = []
+  const modo = p.modo === 'entrega' ? '🛵 Entrega' : p.modo === 'retirada' ? '🏪 Retirada' : `🍽 Mesa ${p.cliente.mesa ?? ''}`.trim()
+
+  linhas.push(`🍕 Novo pedido #${p.numero} · ${nome}`)
+  linhas.push(`${modo} · ${hora(p.criado_em)}`)
+  linhas.push('')
+
+  if (p.cliente.nome) linhas.push(`👤 ${p.cliente.nome}${p.cliente.telefone ? ` · ${p.cliente.telefone}` : ''}`)
+  if (p.modo === 'entrega' && p.cliente.endereco) {
+    linhas.push(`📍 ${p.cliente.endereco}`)
+    if (p.cliente.referencia) linhas.push(`   Ref.: ${p.cliente.referencia}`)
+  }
+  if (p.cliente.nome || (p.modo === 'entrega' && p.cliente.endereco)) linhas.push('')
+
+  for (const i of p.itens) {
+    linhas.push(`🧾 ${i.qtd}× ${i.nome}${i.variante ? ` (${i.variante})` : ''}`)
+    if (i.obs) linhas.push(`   Obs.: ${i.obs}`)
+  }
+  linhas.push('')
+
+  linhas.push(`Total: ${moeda(total)} (${p.pagamento})`)
+  if (p.pagamento === 'Dinheiro' && p.troco) linhas.push(`Troco para ${p.troco}`)
+  if (p.pagamento === 'Pix' && p.centavos_pix !== null) {
+    const esperado = Math.round(total * 100 + p.centavos_pix) / 100
+    linhas.push(`💰 Pix esperado: ${moeda(esperado)}. Confira no extrato.`)
+  }
+  linhas.push('')
+  linhas.push(`👉 Atender: ${PAINEL}`)
+  return linhas
+}
 
 /** Mostra, como num chat do Telegram, os alertas que o bot enviou para os pedidos mais recentes */
-export function PreviaTelegram({ slug }: { slug: string }) {
+export function PreviaTelegram({ slug, nome }: { slug: string; nome: string }) {
   const [pedidos, setPedidos] = useState<Pedido[]>([])
   const [erro, setErro] = useState('')
 
@@ -16,7 +50,7 @@ export function PreviaTelegram({ slug }: { slug: string }) {
     try {
       const lista = await api.pedidos(slug)
       // A API devolve do mais novo para o mais antigo; no chat, o mais novo fica embaixo
-      setPedidos(lista.slice(0, 8).reverse())
+      setPedidos(lista.slice(0, 6).reverse())
       setErro('')
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível carregar os pedidos')
@@ -45,10 +79,8 @@ export function PreviaTelegram({ slug }: { slug: string }) {
           <p className="pt-10 text-center text-sm text-stone-400">Nenhum pedido ainda. Os alertas aparecem aqui, como chegam no Telegram.</p>
         )}
         {pedidos.map((p) => (
-          <div key={p.id} className="max-w-[92%] rounded-2xl rounded-tl-sm bg-[#182533] px-3 py-2 text-sm">
-            <p>
-              Novo pedido #{p.numero} · {moeda(p.total)} ({p.pagamento}). Acesse o painel para atender: {PAINEL}
-            </p>
+          <div key={p.id} className="max-w-[92%] whitespace-pre-line rounded-2xl rounded-tl-sm bg-[#182533] px-3 py-2 text-sm leading-relaxed">
+            {linhasDoAlerta(p, nome).join('\n')}
             <p className="mt-1 text-right text-[11px] text-stone-400">{hora(p.criado_em)}</p>
           </div>
         ))}
