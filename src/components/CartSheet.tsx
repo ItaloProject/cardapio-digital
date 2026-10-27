@@ -7,12 +7,14 @@ import { PopButton } from '@/components/spell/pop-button'
 import { useCarrinho } from '@/context/cart'
 import { SLUG, pizzaria } from '@/lib/data'
 import { guardarNoHistorico, linkPedido, lerHistorico, registrarPedido, reservarCentavosPix } from '@/lib/pedidos'
-import { linkWhatsApp, montarMensagem, ROTULO_MODO, type DadosPedido } from '@/lib/whatsapp'
+import { linkWhatsApp, montarMensagem, type DadosPedido } from '@/lib/whatsapp'
 import { brl, cn, popVerde } from '@/lib/utils'
 import type { ModoAtendimento } from '@/types'
 
 const CHAVE = `cardapio:${SLUG}:dados`
 const ICONE_MODO = { entrega: Bike, retirada: Store, mesa: UtensilsCrossed }
+// Rótulos curtos só para os botões (cabem em uma linha no celular). A mensagem do WhatsApp usa ROTULO_MODO.
+const ROTULO_BOTAO = { entrega: 'Entrega', retirada: 'Retirada', mesa: 'Na mesa' }
 
 /** Formas de pagamento que o cliente pode escolher: Pix só aparece se a pizzaria tiver chave Pix */
 const pagamentosDisponiveis = () => pizzaria.pedidos.pagamentos.filter((p) => p !== 'Pix' || !!pizzaria.pedidos.chavePix?.trim())
@@ -43,7 +45,7 @@ function dadosIniciais(): DadosPedido {
 function Campo({ rotulo, erro, children }: { rotulo: string; erro?: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[13px] font-bold">{rotulo}</span>
+      <span className="mb-1 block text-sm font-bold">{rotulo}</span>
       {children}
       {erro && (
         <motion.span initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="mt-1 block text-xs font-semibold text-red-500">
@@ -246,12 +248,12 @@ export function CartSheet({ aberto, onFechar }: Props) {
                     type="button"
                     onClick={() => set('modo', m)}
                     className={cn(
-                      'relative flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-3 text-center text-[13px] font-bold transition-colors',
-                      on ? 'border-brand bg-brand-soft text-brand dark:text-foreground' : 'border-line bg-card hover:border-brand/40',
+                      'relative flex flex-col items-center gap-1 rounded-2xl border-2 px-2 py-3 text-center text-sm font-bold whitespace-nowrap transition-colors',
+                      on ? 'border-foreground bg-foreground text-background' : 'border-line bg-card hover:border-brand/40',
                     )}
                   >
                     <Icone className="size-5" />
-                    {ROTULO_MODO[m]}
+                    {ROTULO_BOTAO[m]}
                   </button>
                 )
               })}
@@ -292,7 +294,7 @@ export function CartSheet({ aberto, onFechar }: Props) {
                   onClick={() => set('pagamento', p)}
                   className={cn(
                     'rounded-full border-2 px-4 py-2 text-sm font-bold transition-colors',
-                    dados.pagamento === p ? 'border-brand bg-brand text-white' : 'border-line bg-card hover:border-brand/40',
+                    dados.pagamento === p ? 'border-foreground bg-foreground text-background' : 'border-line bg-card hover:border-brand/40',
                   )}
                 >
                   {p}
