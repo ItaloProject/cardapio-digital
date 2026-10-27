@@ -562,9 +562,8 @@ const PIX: Record<Pedido['pagamento_status'], { rotulo: string; classe: string }
 
 const horaCurta = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 
-/** Cartão compacto: o essencial à vista (próxima ação e Pix). Detalhes abrem ao tocar. */
+/** Cartão do pedido: próxima ação e Pix à vista, com os detalhes sempre visíveis */
 function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Pedido; agora: number; ocupado: boolean; onMudar: (s: StatusPedido) => void; onPix: (pago: boolean) => void }) {
-  const [detalhes, setDetalhes] = useState(false)
   const modo = MODO[p.modo]
   const Icone = modo.icone
   const status = STATUS[p.status]
@@ -581,7 +580,7 @@ function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Ped
 
   return (
     <Cartao className={cn('flex flex-col gap-3', atrasado && 'border-red-400 ring-2 ring-red-200')}>
-      <button type="button" onClick={() => setDetalhes((v) => !v)} aria-expanded={detalhes} className="flex items-start justify-between gap-3 text-left">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-lg font-extrabold">
             #{p.numero} <span className="text-sm font-semibold text-stone-500">{horaCurta(p.criado_em)}</span>
@@ -598,7 +597,7 @@ function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Ped
           <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold', status.classe)}>{status.rotulo}</span>
           {aberto && <span className={cn('text-xs font-bold', atrasado ? 'text-red-600' : 'text-stone-500')}>há {formatarTempo(minutos)}</span>}
         </div>
-      </button>
+      </div>
 
       {pixPendente && p.centavos_pix !== null && (
         <div className={cn('flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm', p.pagamento_status === 'informado' ? 'bg-amber-100 text-amber-900' : 'bg-stone-100 text-stone-800')}>
@@ -625,69 +624,64 @@ function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Ped
         </div>
       )}
 
-      {detalhes && (
-        <div className="space-y-3 border-t border-stone-100 pt-3 text-sm">
-          {fone && (
-            <a href={`https://wa.me/55${fone}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-stone-700 hover:underline">
-              <Phone className="size-3.5" /> {p.cliente.telefone}
-            </a>
-          )}
-          {p.modo === 'entrega' && p.cliente.endereco && (
-            <p className="text-stone-700">
-              {p.cliente.endereco}
-              {p.cliente.referencia && <span className="block text-stone-500">Ref.: {p.cliente.referencia}</span>}
-            </p>
-          )}
-          <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200">
-            {p.itens.map((i, idx) => (
-              <li key={idx} className="px-3 py-2">
-                <p className="font-semibold">
-                  {i.qtd}× {i.nome}
-                  {i.variante ? ` (${i.variante})` : ''}
-                </p>
-                {i.detalhes.length > 0 && <p className="text-xs text-stone-500">{i.detalhes.join(' · ')}</p>}
-                {i.obs && <p className="text-xs italic text-stone-600">Obs.: {i.obs}</p>}
-              </li>
-            ))}
-          </ul>
-          <div className="space-y-1">
-            <div className="flex justify-between text-stone-500">
-              <span>Subtotal</span>
-              <span className="tabular-nums">{dinheiro(p.subtotal)}</span>
-            </div>
-            {p.modo === 'entrega' && (
-              <div className="flex justify-between text-stone-500">
-                <span>Taxa de entrega</span>
-                <span className="tabular-nums">{taxa > 0 ? dinheiro(taxa) : 'Grátis'}</span>
-              </div>
-            )}
-            <div className="flex justify-between font-extrabold">
-              <span>Total</span>
-              <span className="tabular-nums">{dinheiro(p.total)}</span>
-            </div>
-            <p className="text-stone-600">
-              Pagamento: <span className="font-semibold">{p.pagamento}</span>
-              {p.troco && <span> · troco para {p.troco}</span>}
-            </p>
+      <div className="space-y-3 border-t border-stone-100 pt-3 text-sm">
+        {fone && (
+          <a href={`https://wa.me/55${fone}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-stone-700 hover:underline">
+            <Phone className="size-3.5" /> {p.cliente.telefone}
+          </a>
+        )}
+        {p.modo === 'entrega' && p.cliente.endereco && (
+          <p className="text-stone-700">
+            {p.cliente.endereco}
+            {p.cliente.referencia && <span className="block text-stone-500">Ref.: {p.cliente.referencia}</span>}
+          </p>
+        )}
+        <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200">
+          {p.itens.map((i, idx) => (
+            <li key={idx} className="px-3 py-2">
+              <p className="font-semibold">
+                {i.qtd}× {i.nome}
+                {i.variante ? ` (${i.variante})` : ''}
+              </p>
+              {i.detalhes.length > 0 && <p className="text-xs text-stone-500">{i.detalhes.join(' · ')}</p>}
+              {i.obs && <p className="text-xs italic text-stone-600">Obs.: {i.obs}</p>}
+            </li>
+          ))}
+        </ul>
+        <div className="space-y-1">
+          <div className="flex justify-between text-stone-500">
+            <span>Subtotal</span>
+            <span className="tabular-nums">{dinheiro(p.subtotal)}</span>
           </div>
-          {p.pagamento === 'Pix' && p.pagamento_status === 'pago' && (
-            <button type="button" disabled={ocupado} onClick={() => onPix(false)} className="text-xs font-bold text-stone-500 hover:underline">
-              Desfazer confirmação do Pix
-            </button>
+          {p.modo === 'entrega' && (
+            <div className="flex justify-between text-stone-500">
+              <span>Taxa de entrega</span>
+              <span className="tabular-nums">{taxa > 0 ? dinheiro(taxa) : 'Grátis'}</span>
+            </div>
           )}
+          <div className="flex justify-between font-extrabold">
+            <span>Total</span>
+            <span className="tabular-nums">{dinheiro(p.total)}</span>
+          </div>
+          <p className="text-stone-600">
+            Pagamento: <span className="font-semibold">{p.pagamento}</span>
+            {p.troco && <span> · troco para {p.troco}</span>}
+          </p>
         </div>
-      )}
-
-      <div className="flex items-center justify-between text-xs">
-        <button type="button" onClick={() => setDetalhes((v) => !v)} className="font-bold text-stone-500 hover:text-stone-800">
-          {detalhes ? 'Ocultar detalhes' : 'Ver detalhes'}
-        </button>
-        {cancelar && (
-          <button type="button" disabled={ocupado} onClick={() => onMudar(cancelar.status)} className="font-bold text-red-600 hover:underline">
-            Cancelar
+        {p.pagamento === 'Pix' && p.pagamento_status === 'pago' && (
+          <button type="button" disabled={ocupado} onClick={() => onPix(false)} className="text-xs font-bold text-stone-500 hover:underline">
+            Desfazer confirmação do Pix
           </button>
         )}
       </div>
+
+      {cancelar && (
+        <div className="flex justify-end text-xs">
+          <button type="button" disabled={ocupado} onClick={() => onMudar(cancelar.status)} className="font-bold text-red-600 hover:underline">
+            Cancelar
+          </button>
+        </div>
+      )}
     </Cartao>
   )
 }
