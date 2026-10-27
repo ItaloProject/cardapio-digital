@@ -318,7 +318,7 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
 
         <aside className="hidden xl:block">
           <div className="sticky top-24 h-[calc(100dvh-8rem)]">
-            {aba === 'pedidos' && slug ? <PreviaTelegram slug={slug} nome={dados.pizzaria.nome} /> : <Previa url={previaUrl} carregando={previaCarregando} />}
+            {aba === 'pedidos' && slug ? <PreviaTelegram slug={slug} nome={dados?.pizzaria.nome ?? ''} /> : <Previa url={previaUrl} carregando={previaCarregando} />}
           </div>
         </aside>
       </div>
