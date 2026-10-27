@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, X } from 'lucide-react'
+import { Check, Plus, X } from 'lucide-react'
 import type { ModoAtendimento, Pizzaria } from '@/types'
 import { Botao, Campo, Cartao, Chave, Numero, Texto, cn, entrada } from '../ui'
 import { TelegramAlertas } from './TelegramAlertas'
@@ -21,6 +21,13 @@ export function Atendimento({ slug, pizzaria: p, onChange }: Props) {
   const ped = p.pedidos
   const set = (parcial: Partial<Pizzaria['pedidos']>) => onChange({ ...p, pedidos: { ...ped, ...parcial } })
   const [novo, setNovo] = useState('')
+  const [mostrarOutra, setMostrarOutra] = useState(false)
+  const outras = ped.pagamentos.filter((f) => !SUGESTOES.includes(f))
+
+  const alternarPagamento = (f: string) => {
+    const pagamentos = ped.pagamentos.includes(f) ? ped.pagamentos.filter((x) => x !== f) : [...ped.pagamentos, f]
+    set({ pagamentos })
+  }
 
   const alternarModo = (m: ModoAtendimento) => {
     const modos = ped.modos.includes(m) ? ped.modos.filter((x) => x !== m) : [...ped.modos, m]
@@ -82,35 +89,56 @@ export function Atendimento({ slug, pizzaria: p, onChange }: Props) {
         </Cartao>
 
         <Cartao titulo="Formas de pagamento">
-          <div className="flex flex-wrap gap-2">
-            {ped.pagamentos.map((f) => (
-              <span key={f} className="inline-flex items-center gap-1 rounded-full bg-stone-100 py-1.5 pl-3.5 pr-1.5 text-sm font-bold">
-                {f}
-                <button type="button" aria-label={`Remover ${f}`} onClick={() => set({ pagamentos: ped.pagamentos.filter((x) => x !== f) })} className="grid size-5 place-items-center rounded-full hover:bg-stone-300">
-                  <X className="size-3.5" />
+          <div className="grid gap-2 sm:grid-cols-3">
+            {SUGESTOES.map((f) => {
+              const on = ped.pagamentos.includes(f)
+              return (
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => alternarPagamento(f)}
+                  className={cn('flex items-center justify-between rounded-xl border-2 px-3 py-2.5 text-left text-sm font-bold transition', on ? 'border-acc bg-acc-soft' : 'border-stone-200 hover:border-stone-300')}
+                >
+                  {f}
+                  {on && <Check className="size-4 text-acc" />}
                 </button>
-              </span>
-            ))}
+              )
+            })}
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {SUGESTOES.filter((s) => !ped.pagamentos.includes(s)).map((s) => (
-              <button key={s} type="button" onClick={() => addPagamento(s)} className="rounded-full border border-dashed border-stone-300 px-3 py-1 text-xs font-bold text-stone-600 hover:border-acc hover:text-acc">
-                + {s}
-              </button>
-            ))}
-          </div>
-          <form
-            className="mt-3 flex max-w-sm gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              addPagamento(novo)
-            }}
-          >
-            <input value={novo} onChange={(e) => setNovo(e.target.value)} placeholder="Outra forma de pagamento…" className={entrada} />
-            <Botao type="submit">
-              <Plus className="size-4" />
-            </Botao>
-          </form>
+
+          {outras.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {outras.map((f) => (
+                <span key={f} className="inline-flex items-center gap-1 rounded-full bg-stone-100 py-1.5 pl-3.5 pr-1.5 text-sm font-bold">
+                  {f}
+                  <button type="button" aria-label={`Remover ${f}`} onClick={() => alternarPagamento(f)} className="grid size-5 place-items-center rounded-full hover:bg-stone-300">
+                    <X className="size-3.5" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {mostrarOutra ? (
+            <form
+              className="mt-3 flex max-w-sm gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                addPagamento(novo)
+                setMostrarOutra(false)
+              }}
+            >
+              <input autoFocus value={novo} onChange={(e) => setNovo(e.target.value)} placeholder="Ex.: PIX parcelado, Crypto…" className={entrada} />
+              <Botao type="submit">
+                <Plus className="size-4" />
+              </Botao>
+            </form>
+          ) : (
+            <button type="button" onClick={() => setMostrarOutra(true)} className="mt-3 text-sm font-bold text-stone-600 hover:text-acc">
+              + Outra forma de pagamento
+            </button>
+          )}
           <div className="mt-5 max-w-sm">
             <Campo rotulo="Chave Pix" dica="Mostrada ao cliente quando ele escolhe Pix (com botão de copiar).">
               <Texto valor={ped.chavePix ?? ''} onChange={(v) => set({ chavePix: v })} placeholder="CPF, CNPJ, e-mail ou telefone" />
