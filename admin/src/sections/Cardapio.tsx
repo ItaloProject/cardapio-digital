@@ -265,6 +265,17 @@ function ItemEditor({ slug, item, categoria, tamanhos, primeiro, ultimo, abrirIn
           </span>
           <ChevronDown className={cn('size-4 shrink-0 text-stone-400 transition', aberto && 'rotate-180')} />
         </button>
+        <button
+          type="button"
+          onClick={() => set({ indisponivel: item.indisponivel ? undefined : true })}
+          aria-pressed={!!item.indisponivel}
+          className={cn(
+            'h-8 shrink-0 rounded-full px-3 text-xs font-bold transition',
+            item.indisponivel ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-stone-100 text-stone-600 hover:bg-stone-200',
+          )}
+        >
+          {item.indisponivel ? 'Esgotado · reativar' : 'Pausar'}
+        </button>
         <div className="flex shrink-0">
           <BotaoIcone rotulo="Subir" onClick={() => onMover(-1)} disabled={primeiro}>
             <ArrowUp className="size-4" />
