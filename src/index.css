@@ -51,11 +51,14 @@ body {
   overflow-x: hidden;
 }
 
-button,
-select,
-input,
-textarea {
-  font: inherit;
+/* Na camada base, os utilitários do Tailwind (text-sm, font-bold…) continuam valendo nos botões */
+@layer base {
+  button,
+  select,
+  input,
+  textarea {
+    font: inherit;
+  }
 }
 
 .no-scrollbar {
