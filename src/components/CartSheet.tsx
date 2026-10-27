@@ -14,15 +14,18 @@ import type { ModoAtendimento } from '@/types'
 const CHAVE = `cardapio:${SLUG}:dados`
 const ICONE_MODO = { entrega: Bike, retirada: Store, mesa: UtensilsCrossed }
 
+/** Formas de pagamento que o cliente pode escolher: Pix só aparece se a pizzaria tiver chave Pix */
+const pagamentosDisponiveis = () => pizzaria.pedidos.pagamentos.filter((p) => p !== 'Pix' || !!pizzaria.pedidos.chavePix?.trim())
+
 function dadosIniciais(): DadosPedido {
   const base: DadosPedido = {
-    modo: pizzaria.pedidos.modos[0] ?? 'retirada',
+    modo: pizzaria.pedidos.modos[0] ?? 'entrega',
     nome: '',
     telefone: '',
     endereco: '',
     referencia: '',
     mesa: '',
-    pagamento: pizzaria.pedidos.pagamentos[0] ?? '',
+    pagamento: pagamentosDisponiveis()[0] ?? '',
     troco: '',
   }
   try {
@@ -83,6 +86,8 @@ export function CartSheet({ aberto, onFechar }: Props) {
   const set = <K extends keyof DadosPedido>(k: K, v: DadosPedido[K]) => setDados((d) => ({ ...d, [k]: v }))
 
   const taxa = dados.modo === 'entrega' ? pedidos.taxaEntrega : 0
+  // Sem modo de atendimento ou forma de pagamento, a pizzaria ainda não consegue receber pedido
+  const semAtendimento = pedidos.modos.length === 0 || pagamentosDisponiveis().length === 0
   const total = subtotal + taxa
   const abaixoMinimo = dados.modo === 'entrega' && pedidos.pedidoMinimo > 0 && subtotal < pedidos.pedidoMinimo
 
@@ -94,7 +99,7 @@ export function CartSheet({ aberto, onFechar }: Props) {
 
   function enviar() {
     setTentou(true)
-    if (temErro || !linhas.length) return
+    if (temErro || !linhas.length || semAtendimento) return
     const id = crypto.randomUUID()
     const msg = montarMensagem(linhas, dados, taxa, total, linkPedido(id))
     window.open(linkWhatsApp(msg), '_blank', 'noopener')
@@ -124,6 +129,7 @@ export function CartSheet({ aberto, onFechar }: Props) {
       rodape={
         !enviado && linhas.length > 0 ? (
           <div className="space-y-2.5">
+            {semAtendimento && <p className="text-center text-sm font-semibold text-red-500">Esta pizzaria não está recebendo pedidos no momento.</p>}
             {tentou && abaixoMinimo && (
               <p className="text-center text-sm font-semibold text-red-500">
                 Pedido mínimo para entrega: {brl(pedidos.pedidoMinimo)} (faltam {brl(pedidos.pedidoMinimo - subtotal)})
@@ -279,7 +285,7 @@ export function CartSheet({ aberto, onFechar }: Props) {
             {/* pagamento */}
             <h3 className="mb-2.5 mt-6 font-display text-lg font-extrabold">Pagamento</h3>
             <div className="flex flex-wrap gap-2">
-              {pedidos.pagamentos.map((p) => (
+              {pagamentosDisponiveis().map((p) => (
                 <button
                   key={p}
                   type="button"
