@@ -24,7 +24,7 @@ export function Horarios({ pizzaria: p, onChange }: Props) {
   return (
     <Cartao
       titulo="Horário de funcionamento"
-      descricao="O selo “Aberto agora / Fechado” do cardápio é calculado automaticamente. Se fechar depois da meia-noite, é só colocar o horário (ex.: 18:00 às 00:30)."
+      descricao="O selo Aberto / Fechado é automático. Para fechar depois da meia-noite, use o horário, por exemplo 18:00 às 00:30."
       acao={
         <Botao onClick={() => setLista([...p.horarios, { dias: [], abre: '18:00', fecha: '23:00' }])}>
           <Plus className="size-4" /> Adicionar faixa
@@ -36,19 +36,20 @@ export function Horarios({ pizzaria: p, onChange }: Props) {
       <div className="space-y-3">
         {p.horarios.map((h, i) => (
           <div key={i} className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border border-stone-200 bg-stone-50 p-3">
-            <div className="flex gap-1">
+            <div className="grid w-full grid-cols-7 gap-1 sm:flex sm:w-auto">
               {DIAS.map((nome, d) => (
                 <button
                   key={d}
                   type="button"
                   onClick={() => alternarDia(i, d)}
-                  className={cn('h-9 w-11 rounded-lg text-xs font-bold transition', h.dias.includes(d) ? 'bg-acc text-white' : 'border border-stone-300 bg-white text-stone-600 hover:bg-stone-100')}
+                  aria-pressed={h.dias.includes(d)}
+                  className={cn('h-10 min-w-0 rounded-lg text-xs font-bold transition sm:h-9 sm:w-11', h.dias.includes(d) ? 'bg-acc text-white' : 'border border-stone-300 bg-white text-stone-600 hover:bg-stone-100')}
                 >
                   {nome}
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-2 text-sm">
+            <div className="flex w-full flex-wrap items-center gap-2 text-sm sm:w-auto">
               <span className="text-stone-500">das</span>
               <input type="time" value={h.abre} onChange={(e) => alterar(i, { abre: e.target.value })} className={cn(entrada, 'w-28')} />
               <span className="text-stone-500">às</span>
