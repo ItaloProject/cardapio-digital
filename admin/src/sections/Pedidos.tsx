@@ -43,6 +43,13 @@ function proximos(p: Pedido): { status: StatusPedido; rotulo: string }[] {
 
 const dinheiro = (v: string | number) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const horario = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+
+/** Minutos que a pizzaria tem para atender cada pedido aberto. Passou disso, o cartão fica em destaque. */
+const PRAZO_MINUTOS: Record<Pedido['modo'], number> = { entrega: 45, retirada: 20, mesa: 20 }
+const ABERTOS: StatusPedido[] = ['recebido', 'preparo', 'entrega']
+
+const minutosDesde = (iso: string, agora: number) => Math.max(0, Math.floor((agora - Date.parse(iso)) / 60000))
+const formatarTempo = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`)
 const soNumeros = (t: string) => t.replace(/\D/g, '')
 
 interface Casamento {
@@ -108,6 +115,12 @@ function tocarAviso(contexto: AudioContext) {
 
 export function Pedidos({ slug }: { slug: string }) {
   const [pedidos, setPedidos] = useState<Pedido[]>([])
+  // Relógio para atualizar o "há X min" dos cartões sem precisar recarregar a lista
+  const [agora, setAgora] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setAgora(Date.now()), 30000)
+    return () => window.clearInterval(timer)
+  }, [])
   const [filtro, setFiltro] = useState<Filtro>('novos')
   const [carregando, setCarregando] = useState(true)
   const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null)
@@ -452,7 +465,7 @@ export function Pedidos({ slug }: { slug: string }) {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {visiveis.map((p) => (
-            <PedidoCard key={p.id} pedido={p} ocupado={trocando === p.id} onMudar={(s) => mudar(p, s)} onPix={(pago) => marcarPix(p, pago)} />
+            <PedidoCard key={p.id} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s) => mudar(p, s)} onPix={(pago) => marcarPix(p, pago)} />
           ))}
         </div>
       )}
@@ -466,21 +479,32 @@ const PIX: Record<Pedido['pagamento_status'], { rotulo: string; classe: string }
   pago: { rotulo: 'Pix recebido', classe: 'bg-green-100 text-green-800' },
 }
 
-function PedidoCard({ pedido: p, ocupado, onMudar, onPix }: { pedido: Pedido; ocupado: boolean; onMudar: (s: StatusPedido) => void; onPix: (pago: boolean) => void }) {
+function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Pedido; agora: number; ocupado: boolean; onMudar: (s: StatusPedido) => void; onPix: (pago: boolean) => void }) {
   const modo = MODO[p.modo]
+  const aberto = ABERTOS.includes(p.status)
+  const minutos = minutosDesde(p.criado_em, agora)
+  const atrasado = aberto && minutos > PRAZO_MINUTOS[p.modo]
   const Icone = modo.icone
   const status = STATUS[p.status]
   const fone = soNumeros(p.cliente.telefone)
   const taxa = Number(p.taxa)
 
   return (
-    <Cartao className="flex flex-col gap-4">
+    <Cartao className={cn('flex flex-col gap-4', atrasado && 'border-red-400 ring-2 ring-red-300')}>
       <header className="flex items-start justify-between gap-3">
         <div>
           <p className="text-lg font-extrabold">Pedido #{p.numero}</p>
           <p className="text-sm text-stone-500">{horario(p.criado_em)}</p>
+          {aberto && (
+            <p className={cn('mt-1 text-sm font-bold', atrasado ? 'text-red-600' : 'text-stone-500')}>
+              há {formatarTempo(minutos)}
+            </p>
+          )}
         </div>
-        <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold', status.classe)}>{status.rotulo}</span>
+        <div className="flex flex-col items-end gap-1.5">
+          <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold', status.classe)}>{status.rotulo}</span>
+          {atrasado && <span className="rounded-full bg-red-600 px-2.5 py-1 text-xs font-bold text-white">Atrasado</span>}
+        </div>
       </header>
 
       <div className="space-y-1 text-sm">
