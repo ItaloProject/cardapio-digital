@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowDown } from 'lucide-react'
 import { api, type Pedido } from '../api'
 
 const INTERVALO_MS = 20000
 const PAINEL = 'painel-cardapio.pages.dev'
+/** Distância do fim, em pixels, para considerar que a pessoa está lendo as mensagens antigas */
+const LIMITE_FUNDO = 80
 
 const moeda = (valor: number) => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
@@ -45,6 +48,8 @@ function linhasDoAlerta(p: Pedido, nome: string): string[] {
 export function PreviaTelegram({ slug, nome }: { slug: string; nome: string }) {
   const [pedidos, setPedidos] = useState<Pedido[]>([])
   const [erro, setErro] = useState('')
+  const [longe, setLonge] = useState(false)
+  const conversa = useRef<HTMLDivElement>(null)
 
   const carregar = useCallback(async () => {
     try {
@@ -63,8 +68,26 @@ export function PreviaTelegram({ slug, nome }: { slug: string; nome: string }) {
     return () => window.clearInterval(timer)
   }, [carregar])
 
+  // Desce para a última mensagem, a não ser que a pessoa esteja lendo as anteriores
+  useEffect(() => {
+    const area = conversa.current
+    if (area && !longe) area.scrollTop = area.scrollHeight
+  }, [pedidos, longe])
+
+  function aoRolar() {
+    const area = conversa.current
+    if (!area) return
+    setLonge(area.scrollHeight - area.scrollTop - area.clientHeight > LIMITE_FUNDO)
+  }
+
+  function irParaFim() {
+    const area = conversa.current
+    if (area) area.scrollTo({ top: area.scrollHeight, behavior: 'smooth' })
+    setLonge(false)
+  }
+
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-[2rem] border-8 border-stone-800 bg-[#17212b] text-white shadow-xl">
+    <div className="relative flex h-full flex-col overflow-hidden rounded-[2rem] border-8 border-stone-800 bg-[#17212b] text-white shadow-xl">
       <header className="flex items-center gap-3 bg-[#242f3d] px-4 py-3">
         <span className="grid size-10 place-items-center rounded-full bg-[#3390ec] font-bold">M</span>
         <div className="min-w-0">
@@ -73,7 +96,7 @@ export function PreviaTelegram({ slug, nome }: { slug: string; nome: string }) {
         </div>
       </header>
 
-      <div className="flex-1 space-y-3 overflow-y-auto p-4">
+      <div ref={conversa} onScroll={aoRolar} className="flex-1 space-y-3 overflow-y-auto p-4">
         {erro && <p className="text-center text-sm text-red-300">{erro}</p>}
         {!erro && pedidos.length === 0 && (
           <p className="pt-10 text-center text-sm text-stone-400">Nenhum pedido ainda. Os alertas aparecem aqui, como chegam no Telegram.</p>
@@ -85,6 +108,16 @@ export function PreviaTelegram({ slug, nome }: { slug: string; nome: string }) {
           </div>
         ))}
       </div>
+
+      {longe && (
+        <button
+          onClick={irParaFim}
+          className="absolute bottom-6 right-6 grid size-10 place-items-center rounded-full bg-[#3390ec] shadow-lg transition active:scale-95"
+          aria-label="Ir para a última mensagem"
+        >
+          <ArrowDown className="size-5" />
+        </button>
+      )}
     </div>
   )
 }
