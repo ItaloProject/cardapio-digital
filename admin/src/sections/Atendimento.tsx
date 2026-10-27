@@ -43,7 +43,7 @@ export function Atendimento({ slug, pizzaria: p, onChange }: Props) {
         />
       </Cartao>
 
-      <div className={cn('space-y-5 transition', !ped.ativo && 'pointer-events-none opacity-40')}>
+      <div className={cn('grid gap-5 transition lg:grid-cols-2', !ped.ativo && 'pointer-events-none opacity-40')}>
         <Cartao titulo="Como o cliente recebe" descricao="Marque o que a pizzaria atende.">
           <div className="grid gap-2 sm:grid-cols-3">
             {MODOS.map((m) => {
@@ -64,7 +64,7 @@ export function Atendimento({ slug, pizzaria: p, onChange }: Props) {
           {ped.modos.length === 0 && <p className="mt-2 text-sm font-semibold text-red-600">Marque pelo menos uma opção.</p>}
         </Cartao>
 
-        <Cartao titulo="Valores e prazos">
+        <Cartao titulo="Entrega e prazos">
           <div className="grid gap-4 sm:grid-cols-2">
             <Campo rotulo="Taxa de entrega" dica="0 = entrega grátis">
               <Numero prefixo="R$" valor={ped.taxaEntrega} onChange={(v) => set({ taxaEntrega: v ?? 0 })} />
@@ -115,10 +115,15 @@ export function Atendimento({ slug, pizzaria: p, onChange }: Props) {
             <Campo rotulo="Chave Pix" dica="Mostrada ao cliente quando ele escolhe Pix (com botão de copiar).">
               <Texto valor={ped.chavePix ?? ''} onChange={(v) => set({ chavePix: v })} placeholder="CPF, CNPJ, e-mail ou telefone" />
             </Campo>
-            <Campo rotulo="WhatsApp para alerta de pedidos" dica="Com 55 e DDD, só números. Recebe um aviso a cada pedido novo.">
-              <Texto valor={ped.avisoWhatsapp ?? ''} onChange={(v) => set({ avisoWhatsapp: v.replace(/\D/g, '') })} placeholder="5511999999999" type="tel" />
-            </Campo>
           </div>
+        </Cartao>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Cartao titulo="Alerta por WhatsApp" descricao="Um aviso a cada pedido novo, em um número que você escolhe.">
+          <Campo rotulo="Número para o alerta" dica="Com 55 e DDD, só números.">
+            <Texto valor={ped.avisoWhatsapp ?? ''} onChange={(v) => set({ avisoWhatsapp: v.replace(/\D/g, '') })} placeholder="5511999999999" type="tel" />
+          </Campo>
         </Cartao>
         <TelegramAlertas slug={slug} />
       </div>
