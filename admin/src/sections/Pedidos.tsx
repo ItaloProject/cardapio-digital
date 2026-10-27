@@ -314,6 +314,12 @@ export function Pedidos({ slug }: { slug: string }) {
   const visiveis = grupo ? pedidos.filter((p) => (grupo as readonly string[]).includes(p.status)) : pedidos
   const novos = pedidos.filter((p) => p.status === 'recebido').length
 
+  /** Quantidade de pedidos em cada filtro, para o lojista ver de uma vez onde estão as pendências */
+  function contarFiltro(id: Filtro) {
+    const grupo = FILTROS.find((f) => f.id === id)?.status
+    return grupo ? pedidos.filter((p) => (grupo as readonly string[]).includes(p.status)).length : pedidos.length
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -327,7 +333,14 @@ export function Pedidos({ slug }: { slug: string }) {
             )}
           >
             {f.rotulo}
-            {f.id === 'novos' && novos > 0 && <span className="ml-1.5 rounded-full bg-white/25 px-1.5 text-xs">{novos}</span>}
+            <span
+              className={cn(
+                'ml-1.5 min-w-5 rounded-full px-1.5 text-xs tabular-nums',
+                filtro === f.id ? 'bg-white/25' : f.id === 'novos' && novos > 0 ? 'bg-amber-100 text-amber-800' : 'bg-stone-100 text-stone-600',
+              )}
+            >
+              {contarFiltro(f.id)}
+            </span>
           </button>
         ))}
         <div className="ml-auto flex items-center gap-3 text-sm text-stone-500">
