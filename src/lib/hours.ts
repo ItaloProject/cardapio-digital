@@ -35,9 +35,24 @@ export interface StatusLoja {
   texto: string
 }
 
+const FUSO = 'America/Sao_Paulo'
+const DIA_INGLES: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }
+
+/** Dia da semana e horário no fuso da pizzaria, independentemente do fuso do aparelho do cliente */
+export function horarioNoFuso(agora: Date): { dia: number; hora: number; minuto: number } {
+  const partes = new Intl.DateTimeFormat('en-US', { timeZone: FUSO, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(agora)
+  const valor = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? ''
+  return {
+    dia: DIA_INGLES[valor('weekday')] ?? 0,
+    hora: Number(valor('hour')) % 24,
+    minuto: Number(valor('minute')),
+  }
+}
+
 export function statusAgora(horarios: Horario[], agora = new Date()): StatusLoja {
   if (!horarios.length) return { aberto: true, texto: 'Aberto' }
-  const t = agora.getDay() * 1440 + agora.getHours() * 60 + agora.getMinutes()
+  const { dia, hora, minuto } = horarioNoFuso(agora)
+  const t = dia * 1440 + hora * 60 + minuto
   const lista = janelas(horarios)
 
   for (const j of lista) {
@@ -57,7 +72,7 @@ export function statusAgora(horarios: Horario[], agora = new Date()): StatusLoja
   if (!melhor) return { aberto: false, texto: 'Fechado' }
 
   const diaAbertura = Math.floor(((t + melhor.delta) % SEMANA) / 1440)
-  const hoje = agora.getDay()
+  const hoje = dia
   const quando =
     diaAbertura === hoje && melhor.delta < 1440
       ? 'hoje'
