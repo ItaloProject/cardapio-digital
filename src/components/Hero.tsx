@@ -38,10 +38,11 @@ interface Props {
   alternarTema: () => void
 }
 
-/** Logo enviada pela pizzaria (endereço de imagem) ou um emoji */
-const logoImagem = /^(https?:\/\/|\/|\.\/)|\.(png|jpe?g|webp|svg)$/i.test(pizzaria.logo)
+/** A logo é imagem (endereço ou arquivo) ou um emoji; a checagem roda a cada renderização, porque os dados chegam depois */
+const ehImagem = (valor: string) => /^(https?:\/\/|\/|\.\/)|\.(png|jpe?g|webp|svg)$/i.test(valor)
 
 export function Hero({ escuro, alternarTema }: Props) {
+  const logoImagem = ehImagem(pizzaria.logo)
   const [status, setStatus] = useState(() => statusAgora(pizzaria.horarios))
   useEffect(() => {
     const id = setInterval(() => setStatus(statusAgora(pizzaria.horarios)), 30_000)
