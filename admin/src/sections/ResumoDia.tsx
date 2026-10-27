@@ -1,4 +1,5 @@
-import { Banknote, Bike, FileUp, Receipt, Store, UtensilsCrossed, Wallet } from 'lucide-react'
+import { useState } from 'react'
+import { Banknote, Bike, ChevronDown, FileUp, Receipt, Store, UtensilsCrossed, Wallet } from 'lucide-react'
 import type { Pedido } from '../api'
 import { resumoDoDia } from '../resumo'
 import { Botao, Cartao, cn } from '../ui'
@@ -17,38 +18,53 @@ function Indicador({ rotulo, valor, detalhe, icone: Icone, destaque }: { rotulo:
   )
 }
 
-/** Números do dia da pizzaria, no topo da aba Pedidos */
+/** Resumo do dia recolhido: uma faixa com o essencial; os detalhes abrem ao tocar */
 export function ResumoDia({ pedidos, agora, onConferirExtrato }: { pedidos: Pedido[]; agora: Date; onConferirExtrato: () => void }) {
+  const [aberto, setAberto] = useState(false)
   const r = resumoDoDia(pedidos, agora)
-  const semVendas = r.pedidos === 0
 
   return (
-    <Cartao
-      titulo="Resumo de hoje"
-      descricao={semVendas ? 'Nenhum pedido válido hoje até agora.' : `${r.pedidos} pedido(s) · ${r.cancelados} cancelado(s)`}
-      acao={
-        <Botao onClick={onConferirExtrato}>
-          <FileUp className="size-4" /> Conferir extrato
-        </Botao>
-      }
-    >
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Indicador rotulo="Vendido" valor={moeda(r.valorVendido)} detalhe={semVendas ? undefined : `Ticket médio ${moeda(r.ticketMedio)}`} icone={Receipt} />
-        <Indicador
-          rotulo="Pix a confirmar"
-          valor={moeda(r.pixAguardando.valor)}
-          detalhe={`${r.pixAguardando.quantidade} pedido(s) aguardando o extrato`}
-          icone={Wallet}
-          destaque={r.pixAguardando.quantidade > 0}
-        />
-        <Indicador rotulo="Pix confirmado" valor={moeda(r.pixRecebido.valor)} detalhe={`${r.pixRecebido.quantidade} pagamento(s) hoje`} icone={Banknote} />
-        <Indicador
-          rotulo="Pedidos"
-          valor={`${r.pedidos}`}
-          detalhe={`${r.porModo.entrega} entrega · ${r.porModo.retirada} retirada · ${r.porModo.mesa} mesa`}
-          icone={r.porModo.entrega >= r.porModo.retirada + r.porModo.mesa ? Bike : r.porModo.retirada >= r.porModo.mesa ? Store : UtensilsCrossed}
-        />
+    <Cartao>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+          <p>
+            <strong className="text-lg font-extrabold tabular-nums">{moeda(r.valorVendido)}</strong>{' '}
+            <span className="text-stone-500">vendidos hoje · {r.pedidos} pedido(s)</span>
+          </p>
+          <p className={cn(r.pixAguardando.quantidade > 0 && 'font-bold text-amber-800')}>
+            Pix a confirmar <strong className="tabular-nums">{moeda(r.pixAguardando.valor)}</strong>
+            <span className="text-stone-500"> ({r.pixAguardando.quantidade})</span>
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Botao variante="fantasma" onClick={() => setAberto((v) => !v)} aria-expanded={aberto}>
+            Detalhes <ChevronDown className={cn('size-4 transition', aberto && 'rotate-180')} />
+          </Botao>
+          <Botao onClick={onConferirExtrato}>
+            <FileUp className="size-4" /> Conferir extrato
+          </Botao>
+        </div>
       </div>
+
+      {aberto && (
+        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Indicador rotulo="Vendido" valor={moeda(r.valorVendido)} detalhe={r.pedidos > 0 ? `Ticket médio ${moeda(r.ticketMedio)}` : undefined} icone={Receipt} />
+          <Indicador
+            rotulo="Pix a confirmar"
+            valor={moeda(r.pixAguardando.valor)}
+            detalhe={`${r.pixAguardando.quantidade} pedido(s) aguardando o extrato`}
+            icone={Wallet}
+            destaque={r.pixAguardando.quantidade > 0}
+          />
+          <Indicador rotulo="Pix confirmado" valor={moeda(r.pixRecebido.valor)} detalhe={`${r.pixRecebido.quantidade} pagamento(s) hoje`} icone={Banknote} />
+          <Indicador
+            rotulo="Pedidos"
+            valor={`${r.pedidos}`}
+            detalhe={`${r.cancelados} cancelado(s) · ${r.porModo.entrega} entrega · ${r.porModo.retirada} retirada · ${r.porModo.mesa} mesa`}
+            icone={r.porModo.entrega >= r.porModo.retirada + r.porModo.mesa ? Bike : r.porModo.retirada >= r.porModo.mesa ? Store : UtensilsCrossed}
+          />
+        </div>
+      )}
     </Cartao>
   )
 }
