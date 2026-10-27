@@ -96,3 +96,9 @@ export function resumoHorarios(horarios: Horario[]) {
     return { dias: rotulo, horas: `${h.abre} às ${h.fecha}` }
   })
 }
+
+/** Faixas de horário de hoje (no fuso da pizzaria), ex.: ["18:00 às 23:00"]. Lista vazia = fechado hoje. */
+export function horariosDeHoje(horarios: Horario[], agora = new Date()): string[] {
+  const { dia } = horarioNoFuso(agora)
+  return horarios.filter((h) => h.dias.includes(dia)).map((h) => `${h.abre} às ${h.fecha}`)
+}

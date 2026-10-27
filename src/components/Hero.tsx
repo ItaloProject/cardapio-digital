@@ -6,7 +6,7 @@ import { ShimmerText } from '@/components/spell/shimmer-text'
 import { WordsStagger } from '@/components/spell/words-stagger'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { pizzaria } from '@/lib/data'
-import { statusAgora } from '@/lib/hours'
+import { horariosDeHoje, resumoHorarios, statusAgora } from '@/lib/hours'
 import { asset, brl } from '@/lib/utils'
 
 // Mesmo degradê do fundo do vídeo (amostrado do quadro): mais claro no alto, mais escuro embaixo.
@@ -55,6 +55,7 @@ const ehImagem = (valor: string) => /^(https?:\/\/|\/|\.\/)|\.(png|jpe?g|webp|sv
 export function Hero({ escuro, alternarTema }: Props) {
   const logoImagem = ehImagem(pizzaria.logo)
   const [status, setStatus] = useState(() => statusAgora(pizzaria.horarios))
+  const [verHorarios, setVerHorarios] = useState(false)
   useEffect(() => {
     const id = setInterval(() => setStatus(statusAgora(pizzaria.horarios)), 30_000)
     return () => clearInterval(id)
@@ -139,6 +140,31 @@ export function Hero({ escuro, alternarTema }: Props) {
               <span className="text-neutral-700">{status.texto}</span>
             )}
           </motion.div>
+
+          {pizzaria.horarios.length > 0 && (
+            <div className="mt-2 flex flex-col items-center gap-2 sm:items-start">
+              <button
+                type="button"
+                onClick={() => setVerHorarios((v) => !v)}
+                aria-expanded={verHorarios}
+                className="text-sm font-semibold text-white/90 underline-offset-4 hover:underline"
+              >
+                {horariosDeHoje(pizzaria.horarios).length > 0 ? `Hoje: ${horariosDeHoje(pizzaria.horarios).join(' e ')}` : 'Fechado hoje'}
+                {' · '}
+                {verHorarios ? 'ocultar horários' : 'ver horários'}
+              </button>
+              {verHorarios && (
+                <ul className="w-full max-w-xs rounded-2xl bg-white p-3 text-left text-sm text-neutral-800 shadow-lg">
+                  {resumoHorarios(pizzaria.horarios).map((h) => (
+                    <li key={h.dias + h.horas} className="flex justify-between gap-4 py-0.5">
+                      <span className="font-bold">{h.dias}</span>
+                      <span className="tabular-nums">{h.horas}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
 
           <BlurReveal as="h1" delay={0.25} className="mt-4 font-display text-5xl font-extrabold leading-[1.02] tracking-tight sm:text-7xl">
             {pizzaria.nome}
