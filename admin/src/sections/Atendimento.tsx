@@ -165,14 +165,7 @@ export function Atendimento({ slug, pizzaria: p, onChange }: Props) {
         </Cartao>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Cartao titulo="Alerta por WhatsApp" descricao="Um aviso a cada pedido novo, em um número que você escolhe.">
-          <Campo rotulo="Número para o alerta" dica="Com 55 e DDD, só números.">
-            <Texto valor={ped.avisoWhatsapp ?? ''} onChange={(v) => set({ avisoWhatsapp: v.replace(/\D/g, '') })} placeholder="5511999999999" type="tel" />
-          </Campo>
-        </Cartao>
-        <TelegramAlertas slug={slug} />
-      </div>
+      <TelegramAlertas slug={slug} />
     </div>
   )
 }
