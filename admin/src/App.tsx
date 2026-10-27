@@ -11,6 +11,7 @@ import { Loja } from './sections/Loja'
 import { Pedidos } from './sections/Pedidos'
 import { Publicar } from './sections/Publicar'
 import { Relatorio } from './sections/Relatorio'
+import { DatasEspeciais } from './sections/DatasEspeciais'
 import { PreviaTelegram } from './sections/PreviaTelegram'
 import { Botao, Campo, cn, entrada, slugify } from './ui'
 
@@ -321,7 +322,12 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
               {aba === 'loja' && <Loja slug={slug} pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
               {aba === 'relatorio' && slug && <Relatorio slug={slug} nome={dados?.pizzaria.nome ?? ''} />}
               {aba === 'pedidos' && slug && <Pedidos slug={slug} onVerTelegram={() => setTelegramAberta(true)} />}
-              {aba === 'horarios' &&<Horarios pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
+              {aba === 'horarios' && (
+                <div className="space-y-6">
+                  <Horarios pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />
+                  <DatasEspeciais pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />
+                </div>
+              )}
               {aba === 'atendimento' && slug && <Atendimento slug={slug} pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
               {aba === 'cardapio' && <CardapioEditor slug={slug} cardapio={dados.cardapio} onChange={(cardapio) => alterar({ ...dados, cardapio })} />}
               {aba === 'publicar' && <Publicar slug={slug} />}
