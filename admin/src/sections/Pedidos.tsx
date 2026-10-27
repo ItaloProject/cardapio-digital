@@ -528,7 +528,7 @@ export function Pedidos({ slug, onVerTelegram }: { slug: string; onVerTelegram?:
           <p className="py-6 text-center text-stone-500">Nenhum pedido aqui ainda. Os pedidos feitos pelo cardápio aparecem sozinhos.</p>
         </Cartao>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {visiveis.map((p) => (
             <PedidoCard key={p.id} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s) => mudar(p, s)} onPix={(pago) => marcarPix(p, pago)} />
           ))}
@@ -540,7 +540,7 @@ export function Pedidos({ slug, onVerTelegram }: { slug: string; onVerTelegram?:
             {mostrarAntigos ? 'Ocultar' : 'Mostrar'} {antigos} pedido(s) de mais de 12 horas sem andamento
           </button>
           {mostrarAntigos && (
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
               {pedidos
                 .filter((p) => p.status === 'recebido' && !recente(p))
                 .map((p) => (
@@ -611,13 +611,13 @@ function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Ped
       {(proximo || pixPendente) && (
         <div className="flex gap-2">
           {proximo && (
-            <Botao variante={proximo.status === 'preparo' ? 'primario' : 'padrao'} disabled={ocupado} onClick={() => onMudar(proximo.status)} className="flex-1">
+            <Botao variante={proximo.status === 'preparo' ? 'primario' : 'padrao'} disabled={ocupado} onClick={() => onMudar(proximo.status)} className="flex-1 whitespace-nowrap">
               {ocupado && <Loader2 className="size-4 animate-spin" />}
               {proximo.rotulo}
             </Botao>
           )}
           {pixPendente && (
-            <Botao disabled={ocupado} onClick={() => onPix(true)} className="flex-1">
+            <Botao disabled={ocupado} onClick={() => onPix(true)} className="flex-1 whitespace-nowrap">
               Pix recebido
             </Botao>
           )}
