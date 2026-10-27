@@ -11,10 +11,21 @@ import { asset, brl } from '@/lib/utils'
 
 // Mesmo degradê do fundo do vídeo (amostrado do quadro): mais claro no alto, mais escuro embaixo.
 // Gradiente puro, sem repetição, então não aparecem faixas nem emendas.
-const FUNDO_TOPO = `
-  radial-gradient(120% 90% at 35% 0%, rgba(184,57,52,0.9) 0%, rgba(184,57,52,0) 70%),
-  linear-gradient(to bottom, #a82b29 0%, #9c2222 45%, #6e0b0e 100%)
-`
+/** Mistura a cor com outra: p = 0 mantém a cor, p = 1 vira a outra */
+function mistura(hex: string, outra: [number, number, number], p: number): string {
+  const n = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
+  const base = n ? [0, 2, 4].map((i) => parseInt(n[1].slice(i, i + 2), 16)) : [0xd6, 0x2d, 0x20]
+  const cor = base.map((c, i) => Math.round(c + (outra[i] - c) * p))
+  return `rgb(${cor[0]}, ${cor[1]}, ${cor[2]})`
+}
+
+/** Fundo do topo na cor da marca: mais claro no alto e mais escuro embaixo, para o texto branco ficar legível */
+function fundoDaMarca(cor: string): string {
+  const luz = mistura(cor, [255, 255, 255], 0.14)
+  const meio = mistura(cor, [0, 0, 0], 0.12)
+  const fundo = mistura(cor, [0, 0, 0], 0.55)
+  return `radial-gradient(120% 90% at 35% 0%, ${mistura(cor, [255, 255, 255], 0.22)} 0%, rgba(0, 0, 0, 0) 70%), linear-gradient(to bottom, ${luz} 0%, ${meio} 45%, ${fundo} 100%)`
+}
 
 
 function Chip({ icone, children, href }: { icone: React.ReactNode; children: React.ReactNode; href?: string }) {
@@ -54,7 +65,7 @@ export function Hero({ escuro, alternarTema }: Props) {
   return (
     <header
       className="relative isolate overflow-hidden text-white"
-      style={{ background: FUNDO_TOPO }}
+      style={{ background: fundoDaMarca(pizzaria.tema?.cor ?? '#d62d20') }}
     >
       {/* manchas de luz animadas */}
       <motion.div
