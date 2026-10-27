@@ -3,6 +3,7 @@ import { Bell, BellOff, Bike, Check, FileUp, Loader2, Phone, RefreshCw, Smartpho
 import { api, type Pedido, type StatusPedido } from '../api'
 import { Botao, Cartao, cn } from '../ui'
 import { lerOfx, type Credito } from '../ofx'
+import { ResumoDia } from './ResumoDia'
 
 const INTERVALO_MS = 20000
 
@@ -345,6 +346,7 @@ export function Pedidos({ slug }: { slug: string }) {
 
   return (
     <div className="space-y-4">
+      <ResumoDia pedidos={pedidos} agora={new Date(agora)} />
       {chegada && (
         <div className="fixed inset-x-4 top-20 z-50 flex items-center justify-between gap-3 rounded-2xl bg-acc px-4 py-3 text-white shadow-xl sm:inset-x-auto sm:right-8 sm:w-96">
           <div className="min-w-0">
