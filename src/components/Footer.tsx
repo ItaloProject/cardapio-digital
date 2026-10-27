@@ -1,5 +1,6 @@
 import { AtSign, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { pizzaria } from '@/lib/data'
+import muvoLogo from '@/assets/muvo-logo.png'
 import { resumoHorarios } from '@/lib/hours'
 import { linkWhatsApp } from '@/lib/whatsapp'
 
@@ -60,6 +61,9 @@ export function Footer() {
       </div>
       <p className="mt-10 text-center text-xs text-muted-foreground">
         © {new Date().getFullYear()} {pizzaria.nome} · Preços e disponibilidade sujeitos a alteração.
+      </p>
+      <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground/70">
+        Cardápio digital por <img src={muvoLogo} alt="" className="size-3.5 object-contain opacity-70" /> Muvo
       </p>
     </footer>
   )

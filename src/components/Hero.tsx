@@ -5,7 +5,6 @@ import { BlurReveal } from '@/components/spell/blur-reveal'
 import { ShimmerText } from '@/components/spell/shimmer-text'
 import { WordsStagger } from '@/components/spell/words-stagger'
 import { ThemeToggle } from '@/components/ThemeToggle'
-import muvoLogo from '@/assets/muvo-logo.png'
 import { pizzaria } from '@/lib/data'
 import { statusAgora } from '@/lib/hours'
 import { asset, brl } from '@/lib/utils'
@@ -39,6 +38,9 @@ interface Props {
   alternarTema: () => void
 }
 
+/** Logo enviada pela pizzaria (endereço de imagem) ou um emoji */
+const logoImagem = /^(https?:\/\/|\/|\.\/)|\.(png|jpe?g|webp|svg)$/i.test(pizzaria.logo)
+
 export function Hero({ escuro, alternarTema }: Props) {
   const [status, setStatus] = useState(() => statusAgora(pizzaria.horarios))
   useEffect(() => {
@@ -69,9 +71,15 @@ export function Hero({ escuro, alternarTema }: Props) {
 
       <div className="mx-auto max-w-6xl px-4 pb-6 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 sm:pb-14 lg:px-8">
         <div className="relative flex flex-col items-center sm:static sm:flex-row sm:items-start">
-          {/* logo da marca Muvo: canto superior esquerdo */}
+          {/* logo da pizzaria: canto superior esquerdo (o Muvo fica no rodapé) */}
           <div className="absolute left-0 top-0 grid size-20 place-items-center sm:static sm:size-24">
-            <img src={muvoLogo} alt="Muvo" className="size-full object-contain" />
+            {logoImagem ? (
+              <img src={asset(pizzaria.logo)} alt={pizzaria.nome} className="size-full object-contain" />
+            ) : (
+              <span role="img" aria-label={pizzaria.nome} className="text-6xl leading-none">
+                {pizzaria.logo}
+              </span>
+            )}
           </div>
           {/* pizza girando: no celular fica grande e centralizada, com o nome sobreposto; no computador flutua à direita */}
           {/* o posicionamento fica no contêiner, e a animação no interior, para o centro vertical não ser sobrescrito */}
