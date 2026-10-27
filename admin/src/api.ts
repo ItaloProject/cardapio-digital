@@ -42,6 +42,20 @@ export interface Pedido {
   criado_em: string;
 }
 
+export interface RelatorioPedido {
+  numero: number;
+  pago_em: string;
+  total: number;
+  centavos: number;
+  valor_pix: number;
+}
+
+export interface Relatorio {
+  mes: string;
+  pedidos: RelatorioPedido[];
+  resumo: { quantidade: number; recebido: number; fatura: number };
+}
+
 export interface Destino {
   id: string;
   nome: string;
@@ -139,6 +153,9 @@ export const api = {
   },
 
   // ---- telegram ----
+  async relatorio(slug: string, mes: string): Promise<Relatorio> {
+    return chamar<Relatorio>(`/api/cardapio/relatorio?slug=${encodeURIComponent(slug)}&mes=${encodeURIComponent(mes)}`);
+  },
   async telegramCodigo(slug: string): Promise<string> {
     const r = await chamar<{ link: string }>("/api/cardapio/telegram/codigo", json("POST", { slug }));
     return r.link;

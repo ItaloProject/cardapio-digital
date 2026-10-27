@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, ClipboardList, Clock, Eye, LogOut, Loader2, Plus, Rocket, Store, Truck, UtensilsCrossed, X } from 'lucide-react'
+import { Check, ClipboardList, Clock, FileText, Eye, LogOut, Loader2, Plus, Rocket, Store, Truck, UtensilsCrossed, X } from 'lucide-react'
 import { api, lerSessao, type Dados, type ResumoCliente, type Sessao } from './api'
 import { Login } from './Login'
 import muvoLogo from '@/assets/muvo-logo.png'
@@ -10,14 +10,16 @@ import { Horarios } from './sections/Horarios'
 import { Loja } from './sections/Loja'
 import { Pedidos } from './sections/Pedidos'
 import { Publicar } from './sections/Publicar'
+import { Relatorio } from './sections/Relatorio'
 import { PreviaTelegram } from './sections/PreviaTelegram'
 import { Botao, Campo, cn, entrada, slugify } from './ui'
 
-type Aba = 'loja' | 'pedidos' | 'horarios' | 'atendimento' | 'cardapio' | 'publicar'
+type Aba = 'loja' | 'pedidos' | 'relatorio' | 'horarios' | 'atendimento' | 'cardapio' | 'publicar'
 
 const ABAS: { id: Aba; rotulo: string; icone: typeof Store }[] = [
   { id: 'loja', rotulo: 'Loja', icone: Store },
   { id: 'pedidos', rotulo: 'Pedidos', icone: ClipboardList },
+  { id: 'relatorio', rotulo: 'Relatório', icone: FileText },
   { id: 'horarios', rotulo: 'Horários', icone: Clock },
   { id: 'atendimento', rotulo: 'Atendimento', icone: Truck },
   { id: 'cardapio', rotulo: 'Cardápio', icone: UtensilsCrossed },
@@ -25,7 +27,7 @@ const ABAS: { id: Aba; rotulo: string; icone: typeof Store }[] = [
 ]
 
 /** Abas do dono da pizzaria: a operação do dia vem primeiro */
-const ABAS_DONO: Aba[] = ['pedidos', 'cardapio', 'atendimento', 'horarios', 'loja']
+const ABAS_DONO: Aba[] = ['pedidos', 'relatorio', 'cardapio', 'atendimento', 'horarios', 'loja']
 
 type Estado = 'salvo' | 'pendente' | 'salvando' | 'erro'
 
@@ -317,6 +319,7 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
             <>
               {aba !== 'pedidos' && <h1 className="mb-5 text-2xl font-extrabold">{ABAS.find((a) => a.id === aba)?.rotulo}</h1>}
               {aba === 'loja' && <Loja slug={slug} pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
+              {aba === 'relatorio' && slug && <Relatorio slug={slug} nome={dados?.pizzaria.nome ?? ''} />}
               {aba === 'pedidos' && slug && <Pedidos slug={slug} onVerTelegram={() => setTelegramAberta(true)} />}
               {aba === 'horarios' &&<Horarios pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
               {aba === 'atendimento' && slug && <Atendimento slug={slug} pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
