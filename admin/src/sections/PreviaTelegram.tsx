@@ -44,6 +44,42 @@ function linhasDoAlerta(p: Pedido, nome: string): string[] {
   return linhas
 }
 
+/** Aplica a mesma formatação do alerta real: título, total e Pix esperado em negrito, link do painel colorido */
+function destacar(linha: string, indice: number) {
+  if (indice === 0) return <b>{linha}</b>
+  const total = linha.match(/^(Total: )(R\$ [\d.,]+)(.*)$/)
+  if (total) {
+    return (
+      <>
+        {total[1]}
+        <b>{total[2]}</b>
+        {total[3]}
+      </>
+    )
+  }
+  const pix = linha.match(/^(💰 Pix esperado: )(R\$ [\d.,]+)(.*)$/)
+  if (pix) {
+    return (
+      <>
+        {pix[1]}
+        <b>{pix[2]}</b>
+        {pix[3]}
+      </>
+    )
+  }
+  if (linha.includes(PAINEL)) {
+    const [antes, depois] = linha.split(PAINEL)
+    return (
+      <>
+        {antes}
+        <span className="text-[#6ab3f3] underline">{PAINEL}</span>
+        {depois}
+      </>
+    )
+  }
+  return linha
+}
+
 /** Mostra, como num chat do Telegram, os alertas que o bot enviou para os pedidos mais recentes */
 export function PreviaTelegram({ slug, nome }: { slug: string; nome: string }) {
   const [pedidos, setPedidos] = useState<Pedido[]>([])
@@ -102,8 +138,12 @@ export function PreviaTelegram({ slug, nome }: { slug: string; nome: string }) {
           <p className="pt-10 text-center text-sm text-stone-400">Nenhum pedido ainda. Os alertas aparecem aqui, como chegam no Telegram.</p>
         )}
         {pedidos.map((p) => (
-          <div key={p.id} className="max-w-[92%] whitespace-pre-line rounded-2xl rounded-tl-sm bg-[#182533] px-3 py-2 text-sm leading-relaxed">
-            {linhasDoAlerta(p, nome).join('\n')}
+          <div key={p.id} className="max-w-[92%] rounded-2xl rounded-tl-sm bg-[#182533] px-3 py-2 text-sm leading-relaxed">
+            {linhasDoAlerta(p, nome).map((linha, i) => (
+              <div key={i} className="min-h-[1em]">
+                {destacar(linha, i)}
+              </div>
+            ))}
             <p className="mt-1 text-right text-[11px] text-stone-400">{hora(p.criado_em)}</p>
           </div>
         ))}
