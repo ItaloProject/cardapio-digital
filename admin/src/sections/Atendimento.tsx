@@ -24,6 +24,13 @@ export function Atendimento({ slug, pizzaria: p, onChange }: Props) {
   const [mostrarOutra, setMostrarOutra] = useState(false)
   const outras = ped.pagamentos.filter((f) => !SUGESTOES.includes(f))
 
+  // Avisos do que falta para o cardápio funcionar direito. Não impedem de salvar.
+  const avisos: string[] = []
+  if (ped.pagamentos.length === 0) avisos.push('Escolha pelo menos uma forma de pagamento.')
+  if (ped.pagamentos.includes('Pix') && !(ped.chavePix ?? '').trim()) avisos.push('Pix está ativo, mas falta a chave Pix. Sem ela, o cliente não consegue pagar por Pix.')
+  if (ped.pedidoMinimo > 0 && !ped.modos.includes('entrega')) avisos.push('O pedido mínimo só vale para entrega, e a entrega está desligada.')
+  if (ped.modos.includes('entrega') && !ped.tempoEntrega.trim()) avisos.push('Informe o tempo de entrega.')
+
   const alternarPagamento = (f: string) => {
     const pagamentos = ped.pagamentos.includes(f) ? ped.pagamentos.filter((x) => x !== f) : [...ped.pagamentos, f]
     set({ pagamentos })
@@ -49,6 +56,17 @@ export function Atendimento({ slug, pizzaria: p, onChange }: Props) {
           dica="Desligado = cardápio só para consulta (sem carrinho). Bom para QR Code de mesa."
         />
       </Cartao>
+
+      {ped.ativo && avisos.length > 0 && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
+          <p>Confira antes de atender pedidos:</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            {avisos.map((aviso) => (
+              <li key={aviso}>{aviso}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className={cn('grid gap-5 transition lg:grid-cols-2', !ped.ativo && 'pointer-events-none opacity-40')}>
         <Cartao titulo="Como o cliente recebe" descricao="Marque o que a pizzaria atende.">
