@@ -130,8 +130,17 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
   const [clientes, setClientes] = useState<ResumoCliente[]>([])
   const [slug, setSlug] = useState<string | null>(null)
   const [dados, setDados] = useState<Dados | null>(null)
-  const [aba, setAba] = useState<Aba>(admin ? 'loja' : 'pedidos')
   const abasVisiveis = admin ? ABAS : ABAS_DONO.map((id) => ABAS.find((a) => a.id === id)!)
+  // Lembra a última aba aberta; se ela não estiver disponível para este usuário, abre a padrão
+  const [aba, setAba] = useState<Aba>(() => {
+    const salva = lembrar('painel:aba') as Aba | null
+    if (salva && abasVisiveis.some((a) => a.id === salva)) return salva
+    return admin ? 'loja' : 'pedidos'
+  })
+
+  useEffect(() => {
+    lembrar('painel:aba', aba)
+  }, [aba])
   const [estado, setEstado] = useState<Estado>('salvo')
   const [previaUrl, setPreviaUrl] = useState<string | null>(null)
   const previaCarregando = false
