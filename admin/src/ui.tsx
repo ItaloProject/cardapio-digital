@@ -141,9 +141,9 @@ export function BotaoIcone({ rotulo, className, ...props }: ButtonHTMLAttributes
   )
 }
 
-export function Cartao({ titulo, descricao, acao, children, className }: { titulo?: string; descricao?: string; acao?: ReactNode; children: ReactNode; className?: string }) {
+export function Cartao({ titulo, descricao, acao, children, className, compacto }: { titulo?: string; descricao?: string; acao?: ReactNode; children: ReactNode; className?: string; compacto?: boolean }) {
   return (
-    <section className={cn('rounded-2xl border border-stone-200 bg-white p-5 shadow-sm', className)}>
+    <section className={cn('rounded-2xl border border-stone-200 bg-white shadow-sm', compacto ? 'p-3' : 'p-5', className)}>
       {(titulo || acao) && (
         <header className="mb-4 flex items-start justify-between gap-3">
           <div>

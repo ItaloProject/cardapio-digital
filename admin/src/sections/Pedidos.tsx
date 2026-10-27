@@ -348,7 +348,7 @@ export function Pedidos({ slug, onVerTelegram }: { slug: string; onVerTelegram?:
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <ResumoDia pedidos={pedidos} agora={new Date(agora)} onConferirExtrato={() => arquivoRef.current?.click()} />
       {chegada && (
         <div className="fixed inset-x-4 top-20 z-50 flex items-center justify-between gap-3 rounded-2xl bg-acc px-4 py-3 text-white shadow-xl sm:inset-x-auto sm:right-8 sm:w-96">
@@ -528,7 +528,7 @@ export function Pedidos({ slug, onVerTelegram }: { slug: string; onVerTelegram?:
           <p className="py-6 text-center text-stone-500">Nenhum pedido aqui ainda. Os pedidos feitos pelo cardápio aparecem sozinhos.</p>
         </Cartao>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {visiveis.map((p) => (
             <PedidoCard key={p.id} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s) => mudar(p, s)} onPix={(pago) => marcarPix(p, pago)} />
           ))}
@@ -540,7 +540,7 @@ export function Pedidos({ slug, onVerTelegram }: { slug: string; onVerTelegram?:
             {mostrarAntigos ? 'Ocultar' : 'Mostrar'} {antigos} pedido(s) de mais de 12 horas sem andamento
           </button>
           {mostrarAntigos && (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {pedidos
                 .filter((p) => p.status === 'recebido' && !recente(p))
                 .map((p) => (
@@ -579,7 +579,7 @@ function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Ped
   const valorPix = Number(p.total) + (p.centavos_pix ?? 0) / 100
 
   return (
-    <Cartao className={cn('flex flex-col gap-3', atrasado && 'border-red-400 ring-2 ring-red-200')}>
+    <Cartao compacto className={cn('flex flex-col gap-3', atrasado && 'border-red-400 ring-2 ring-red-200')}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-lg font-extrabold">

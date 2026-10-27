@@ -24,7 +24,7 @@ export function ResumoDia({ pedidos, agora, onConferirExtrato }: { pedidos: Pedi
   const r = resumoDoDia(pedidos, agora)
 
   return (
-    <Cartao>
+    <Cartao compacto>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
           <p>

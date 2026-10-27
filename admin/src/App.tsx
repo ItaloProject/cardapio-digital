@@ -315,7 +315,7 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
           )}
           {dados && slug && (
             <>
-              <h1 className="mb-5 text-2xl font-extrabold">{ABAS.find((a) => a.id === aba)?.rotulo}</h1>
+              {aba !== 'pedidos' && <h1 className="mb-5 text-2xl font-extrabold">{ABAS.find((a) => a.id === aba)?.rotulo}</h1>}
               {aba === 'loja' && <Loja slug={slug} pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
               {aba === 'pedidos' && slug && <Pedidos slug={slug} onVerTelegram={() => setTelegramAberta(true)} />}
               {aba === 'horarios' &&<Horarios pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
