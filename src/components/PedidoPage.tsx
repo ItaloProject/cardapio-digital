@@ -15,6 +15,7 @@ function etapasDo(modo: PedidoPublico['modo']) {
   const etapas = [
     { id: 'recebido', rotulo: 'Pedido recebido' },
     { id: 'preparo', rotulo: 'Em preparo' },
+    { id: 'pronto', rotulo: 'Pronto' },
     ...(modo === 'entrega' ? [{ id: 'entrega', rotulo: 'Saiu para entrega' }] : []),
     { id: 'concluido', rotulo: final },
   ]

@@ -1,15 +1,30 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react'
 import { SLUG } from '@/lib/data'
 
+/** Escolha do cliente, só com ids e opções. O preço é calculado no servidor, não aqui. */
+export interface EscolhaCliente {
+  categoriaId: string
+  itemId: string
+  /** Tamanho escolhido ("unico" para item de preço fixo) */
+  varKey: string
+  meioItemId: string | null
+  /** Índice em bordas; 0 = sem borda */
+  borda: number
+  /** Índices em adicionais */
+  adicionais: number[]
+}
+
 export interface LinhaCarrinho {
   id: string
   nome: string
   variante?: string
-  /** Preço de 1 unidade, já com borda/adicionais */
+  /** Preço de 1 unidade, já com borda/adicionais. Só para mostrar; o pedido enviado usa a escolha. */
   preco: number
   qtd: number
   detalhes: string[]
   obs?: string
+  /** Sem escolha, a linha é de uma versão antiga do carrinho e não pode ser enviada */
+  escolha?: EscolhaCliente
 }
 
 type Acao =

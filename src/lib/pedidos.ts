@@ -3,7 +3,7 @@ import { SLUG } from '@/lib/data'
 import { SUPABASE_ANON, SUPABASE_URL } from '@/lib/supabase'
 import type { DadosPedido } from '@/lib/whatsapp'
 
-export type StatusPedido = 'recebido' | 'preparo' | 'entrega' | 'concluido' | 'cancelado'
+export type StatusPedido = 'recebido' | 'preparo' | 'pronto' | 'entrega' | 'concluido' | 'cancelado'
 
 /** Pedido como a página do cliente recebe (sem telefone, endereço nem nome) */
 export interface PedidoPublico {
@@ -44,45 +44,41 @@ export function linkPedido(id: string): string {
   return url.toString()
 }
 
-/** Guarda o pedido no Supabase para o painel acompanhar. Se falhar, o pedido segue pelo WhatsApp mesmo assim. */
-export async function registrarPedido(id: string, linhas: LinhaCarrinho[], dados: DadosPedido, subtotal: number, taxa: number, total: number): Promise<boolean> {
+/** Endereço do IBANK, onde o pedido do cliente é calculado e gravado */
+const API_PEDIDOS = 'https://ibank-rho.vercel.app'
+
+export type ResultadoEnvio = { ok: true; taxa: number; total: number; centavosPix: number | null } | { ok: false; erro: string }
+
+/**
+ * Envia o pedido ao IBANK, que calcula os preços a partir do cardápio salvo e grava.
+ * O navegador manda só as escolhas (item, tamanho, borda, adicionais), nunca o preço.
+ */
+export async function enviarPedido(id: string, linhas: LinhaCarrinho[], dados: DadosPedido): Promise<ResultadoEnvio> {
+  if (linhas.some((l) => !l.escolha)) {
+    return { ok: false, erro: 'Seu carrinho é de uma versão anterior. Remova os itens e adicione de novo.' }
+  }
   const controle = new AbortController()
-  const timer = window.setTimeout(() => controle.abort(), 8000)
+  const timer = window.setTimeout(() => controle.abort(), 10000)
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/pedidos`, {
+    const r = await fetch(`${API_PEDIDOS}/api/cardapio/pedidos/cliente`, {
       method: 'POST',
-      headers: { ...cabecalhos, Prefer: 'return=minimal' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         id,
-        pizzaria_slug: SLUG,
+        slug: SLUG,
         modo: dados.modo,
-        cliente: {
-          nome: dados.nome,
-          telefone: dados.telefone,
-          endereco: dados.endereco,
-          referencia: dados.referencia,
-          mesa: dados.mesa,
-        },
-        itens: linhas.map((l) => ({
-          nome: l.nome,
-          variante: l.variante ?? null,
-          qtd: l.qtd,
-          preco: l.preco,
-          detalhes: l.detalhes,
-          obs: l.obs ?? null,
-        })),
-        subtotal,
-        taxa,
-        total,
+        cliente: { nome: dados.nome, telefone: dados.telefone, endereco: dados.endereco, referencia: dados.referencia, mesa: dados.mesa },
+        escolhas: linhas.map((l) => ({ ...l.escolha!, qtd: l.qtd, obs: l.obs ?? null })),
         pagamento: dados.pagamento,
         troco: dados.troco,
       }),
-      keepalive: true,
       signal: controle.signal,
     })
-    return r.ok
+    const corpo = (await r.json().catch(() => ({}))) as { error?: string; taxa?: number; total?: number; centavos_pix?: number | null }
+    if (!r.ok) return { ok: false, erro: corpo.error ?? 'Não foi possível enviar o pedido. Tente de novo.' }
+    return { ok: true, taxa: Number(corpo.taxa ?? 0), total: Number(corpo.total ?? 0), centavosPix: corpo.centavos_pix ?? null }
   } catch {
-    return false
+    return { ok: false, erro: 'Sem conexão. Tente de novo.' }
   } finally {
     window.clearTimeout(timer)
   }

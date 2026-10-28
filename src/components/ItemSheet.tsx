@@ -109,6 +109,14 @@ function Conteudo({ item, categoria, onFechar, onAdicionado }: Selecao & { onFec
       qtd,
       detalhes: outro ? detalhes.slice(1) : detalhes,
       obs: obs.trim() || undefined,
+      escolha: {
+        categoriaId: categoria.id,
+        itemId: item.id,
+        varKey,
+        meioItemId: outro ? outro.item.id : null,
+        borda: pizza ? borda : 0,
+        adicionais: pizza ? [...extras].sort((a, b) => a - b) : [],
+      },
     })
     onAdicionado(`${qtd}x ${item.nome}`)
     onFechar()

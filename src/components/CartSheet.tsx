@@ -6,7 +6,7 @@ import { Stepper } from '@/components/Stepper'
 import { PopButton } from '@/components/spell/pop-button'
 import { useCarrinho } from '@/context/cart'
 import { SLUG, pizzaria } from '@/lib/data'
-import { guardarNoHistorico, linkPedido, lerHistorico, registrarPedido, reservarCentavosPix } from '@/lib/pedidos'
+import { enviarPedido, guardarNoHistorico, linkPedido, lerHistorico } from '@/lib/pedidos'
 import { linkWhatsApp, montarMensagem, type DadosPedido } from '@/lib/whatsapp'
 import { brl, cn, popVerde } from '@/lib/utils'
 import type { ModoAtendimento } from '@/types'
@@ -71,6 +71,8 @@ export function CartSheet({ aberto, onFechar }: Props) {
   const [tentou, setTentou] = useState(false)
   const [enviado, setEnviado] = useState(false)
   const [pedidoId, setPedidoId] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+  const [erroEnvio, setErroEnvio] = useState('')
 
   useEffect(() => {
     try {
@@ -99,14 +101,27 @@ export function CartSheet({ aberto, onFechar }: Props) {
   if (dados.modo === 'mesa' && !dados.mesa.trim()) erros.mesa = 'Informe o número da mesa'
   const temErro = Object.keys(erros).length > 0 || abaixoMinimo
 
-  function enviar() {
+  async function enviar() {
     setTentou(true)
-    if (temErro || !linhas.length || semAtendimento) return
+    if (temErro || !linhas.length || semAtendimento || enviando) return
+    setErroEnvio('')
+    setEnviando(true)
+    // A aba é reservada dentro do clique: depois da espera, o celular bloqueia a janela
+    const janela = window.open('', '_blank')
+    if (janela) janela.opener = null
     const id = crypto.randomUUID()
-    const msg = montarMensagem(linhas, dados, taxa, total, linkPedido(id))
-    window.open(linkWhatsApp(msg), '_blank', 'noopener')
-    void registrarPedido(id, linhas, dados, subtotal, taxa, total).then((ok) => (ok ? reservarCentavosPix(id) : null))
-    guardarNoHistorico({ id, criadoEm: new Date().toISOString(), total })
+    const r = await enviarPedido(id, linhas, dados)
+    setEnviando(false)
+    if (!r.ok) {
+      janela?.close()
+      setErroEnvio(r.erro)
+      return
+    }
+    // O total e a taxa vêm do servidor, que é quem calcula
+    const url = linkWhatsApp(montarMensagem(linhas, dados, r.taxa, r.total, linkPedido(id)))
+    if (janela) janela.location.href = url
+    else window.location.href = url
+    guardarNoHistorico({ id, criadoEm: new Date().toISOString(), total: r.total })
     setPedidoId(id)
     setEnviado(true)
   }
@@ -137,9 +152,10 @@ export function CartSheet({ aberto, onFechar }: Props) {
                 Pedido mínimo para entrega: {brl(pedidos.pedidoMinimo)} (faltam {brl(pedidos.pedidoMinimo - subtotal)})
               </p>
             )}
+            {erroEnvio && <p className="text-center text-sm font-semibold text-red-500">{erroEnvio}</p>}
             <PopButton size="lg" onClick={enviar} className={cn('h-13 w-full gap-2 text-base font-bold', popVerde)}>
               <Send className="size-5" />
-              Enviar pedido · {brl(total)}
+              {enviando ? 'Enviando…' : `Enviar pedido · ${brl(total)}`}
             </PopButton>
           </div>
         ) : undefined
