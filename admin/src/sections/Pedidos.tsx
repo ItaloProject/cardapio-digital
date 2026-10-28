@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bell, BellOff, Bike, Loader2, Phone, Smartphone, Store, UtensilsCrossed, X } from 'lucide-react'
-import { api, type Pedido, type StatusPedido } from '../api'
+import { api, type Entregador, type Pedido, type StatusPedido } from '../api'
 import { Botao, Cartao, cn } from '../ui'
 import { lerOfx, type Credito } from '../ofx'
 import { ResumoDia } from './ResumoDia'
@@ -124,6 +124,17 @@ export function Pedidos({ slug, onVerTelegram }: { slug: string; onVerTelegram?:
   const [carregando, setCarregando] = useState(true)
   const [trocando, setTrocando] = useState<string | null>(null)
   const [erro, setErro] = useState('')
+  const [entregadores, setEntregadores] = useState<Entregador[]>([])
+  useEffect(() => {
+    let ativo = true
+    api
+      .entregadores(slug)
+      .then((l) => ativo && setEntregadores(l))
+      .catch((e) => ativo && setErro(e instanceof Error ? e.message : 'Não foi possível carregar os entregadores'))
+    return () => {
+      ativo = false
+    }
+  }, [slug])
   const [conferencia, setConferencia] = useState<{ arquivo: string; casamentos: Casamento[]; semPedido: Credito[] } | null>(null)
   const arquivoRef = useRef<HTMLInputElement>(null)
   const [notificacoes, setNotificacoes] = useState<EstadoNotificacoes>('verificando')
@@ -284,6 +295,20 @@ export function Pedidos({ slug, onVerTelegram }: { slug: string; onVerTelegram?:
       )
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível atualizar o pagamento')
+    } finally {
+      setTrocando(null)
+    }
+  }
+
+  async function definirEntregador(p: Pedido, entregadorId: string | null) {
+    setTrocando(p.id)
+    setErro('')
+    try {
+      await api.definirEntregador(p.id, entregadorId)
+      const nome = entregadores.find((e) => e.id === entregadorId)?.nome ?? null
+      setPedidos((lista) => lista.map((x) => (x.id === p.id ? { ...x, entregador_id: entregadorId, entregador_nome: nome } : x)))
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível escolher o entregador')
     } finally {
       setTrocando(null)
     }
@@ -530,7 +555,7 @@ export function Pedidos({ slug, onVerTelegram }: { slug: string; onVerTelegram?:
       ) : (
         <div className="grid justify-start gap-3 grid-cols-[repeat(auto-fill,minmax(280px,320px))]">
           {visiveis.map((p) => (
-            <PedidoCard key={p.id} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s) => mudar(p, s)} onPix={(pago) => marcarPix(p, pago)} />
+            <PedidoCard key={p.id} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s) => mudar(p, s)} onPix={(pago) => marcarPix(p, pago)} entregadores={entregadores} onEntregador={(id) => definirEntregador(p, id)} />
           ))}
         </div>
       )}
@@ -544,7 +569,7 @@ export function Pedidos({ slug, onVerTelegram }: { slug: string; onVerTelegram?:
               {pedidos
                 .filter((p) => p.status === 'recebido' && !recente(p))
                 .map((p) => (
-                  <PedidoCard key={p.id} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s) => mudar(p, s)} onPix={(pago) => marcarPix(p, pago)} />
+                  <PedidoCard key={p.id} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s) => mudar(p, s)} onPix={(pago) => marcarPix(p, pago)} entregadores={entregadores} onEntregador={(id) => definirEntregador(p, id)} />
                 ))}
             </div>
           )}
@@ -562,8 +587,61 @@ const PIX: Record<Pedido['pagamento_status'], { rotulo: string; classe: string }
 
 const horaCurta = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 
+/** Comanda em texto simples: para copiar ou imprimir e lançar no caixa sem redigitar do zero */
+function textoComanda(p: Pedido): string {
+  const linhas = [`PEDIDO #${p.numero} · ${horaCurta(p.criado_em)}`, `${MODO[p.modo].rotulo}${p.modo === 'mesa' && p.cliente.mesa ? ` · mesa ${p.cliente.mesa}` : ''}`]
+  if (p.cliente.nome) linhas.push(`Cliente: ${p.cliente.nome}${p.cliente.telefone ? ` · ${p.cliente.telefone}` : ''}`)
+  if (p.modo === 'entrega' && p.cliente.endereco) linhas.push(`Endereço: ${p.cliente.endereco}${p.cliente.referencia ? ` (ref.: ${p.cliente.referencia})` : ''}`)
+  linhas.push('')
+  for (const i of p.itens) {
+    linhas.push(`${i.qtd}x ${i.nome}${i.variante ? ` (${i.variante})` : ''}`)
+    if (i.detalhes.length > 0) linhas.push(`   ${i.detalhes.join(' · ')}`)
+    if (i.obs) linhas.push(`   Obs.: ${i.obs}`)
+  }
+  linhas.push('')
+  if (p.modo === 'entrega') linhas.push(`Taxa de entrega: ${Number(p.taxa) > 0 ? dinheiro(p.taxa) : 'grátis'}`)
+  linhas.push(`TOTAL: ${dinheiro(p.total)}`)
+  linhas.push(`Pagamento: ${p.pagamento}${p.troco ? ` (troco para ${p.troco})` : ''}`)
+  if (p.pagamento === 'Pix' && p.centavos_pix !== null) linhas.push(`Pix a receber: ${dinheiro(Number(p.total) + p.centavos_pix / 100)}`)
+  return linhas.join('\n')
+}
+
+async function copiarComanda(p: Pedido): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(textoComanda(p))
+    return true
+  } catch {
+    return false
+  }
+}
+
+function imprimirComanda(p: Pedido) {
+  const janela = window.open('', '_blank', 'width=320,height=640')
+  if (!janela) return
+  const texto = textoComanda(p).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  janela.document.write(`<!doctype html><title>Comanda #${p.numero}</title><pre style="font:14px/1.4 monospace;white-space:pre-wrap;margin:8px">${texto}</pre>`)
+  janela.document.close()
+  janela.print()
+}
+
 /** Cartão do pedido, enxuto: próxima ação e Pix à vista, com os detalhes sempre visíveis */
-function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Pedido; agora: number; ocupado: boolean; onMudar: (s: StatusPedido) => void; onPix: (pago: boolean) => void }) {
+function PedidoCard({
+  pedido: p,
+  agora,
+  ocupado,
+  onMudar,
+  onPix,
+  entregadores,
+  onEntregador,
+}: {
+  pedido: Pedido
+  agora: number
+  ocupado: boolean
+  onMudar: (s: StatusPedido) => void
+  onPix: (pago: boolean) => void
+  entregadores: Entregador[]
+  onEntregador: (id: string | null) => void
+}) {
   const modo = MODO[p.modo]
   const Icone = modo.icone
   const status = STATUS[p.status]
@@ -577,6 +655,12 @@ function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Ped
   const cancelar = acoes.find((a) => a.status === 'cancelado')
   const pixPendente = p.pagamento === 'Pix' && p.pagamento_status !== 'pago' && p.status !== 'cancelado'
   const valorPix = Number(p.total) + (p.centavos_pix ?? 0) / 100
+  const [copiado, setCopiado] = useState<'copiado' | 'falhou' | null>(null)
+
+  async function copiar() {
+    setCopiado((await copiarComanda(p)) ? 'copiado' : 'falhou')
+    setTimeout(() => setCopiado(null), 2000)
+  }
 
   return (
     <Cartao compacto className={cn('flex flex-col gap-2', atrasado && 'border-red-400 ring-2 ring-red-200')}>
@@ -626,6 +710,28 @@ function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Ped
         </div>
       )}
 
+      {p.modo === 'entrega' && (p.status === 'entrega' || p.status === 'concluido') && (
+        <label className="flex items-center justify-between gap-2 rounded-lg bg-stone-100 px-2.5 py-1.5 text-sm">
+          <span className="font-semibold text-stone-700">Entregador</span>
+          <select
+            value={p.entregador_id ?? ''}
+            disabled={ocupado}
+            onChange={(e) => onEntregador(e.target.value || null)}
+            className="min-w-0 max-w-[60%] rounded-md border border-stone-300 bg-white px-2 py-1 text-sm font-semibold"
+          >
+            <option value="">{entregadores.length === 0 ? 'Cadastre na aba Entregadores' : 'Escolher…'}</option>
+            {entregadores
+              .filter((e) => e.ativo || e.id === p.entregador_id)
+              .map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.nome}
+                  {e.ativo ? '' : ' (desativado)'}
+                </option>
+              ))}
+          </select>
+        </label>
+      )}
+
       <div className="space-y-2 border-t border-stone-100 pt-2 text-sm">
         <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200">
           {p.itens.map((i, idx) => (
@@ -671,6 +777,12 @@ function PedidoCard({ pedido: p, agora, ocupado, onMudar, onPix }: { pedido: Ped
             <span />
           )}
           <div className="flex items-center gap-3">
+            <button type="button" onClick={copiar} className="font-bold text-stone-500 hover:underline">
+              {copiado === 'copiado' ? 'Copiado!' : copiado === 'falhou' ? 'Não copiou' : 'Copiar comanda'}
+            </button>
+            <button type="button" onClick={() => imprimirComanda(p)} className="font-bold text-stone-500 hover:underline">
+              Imprimir
+            </button>
             {p.pagamento === 'Pix' && p.pagamento_status === 'pago' && (
               <button type="button" disabled={ocupado} onClick={() => onPix(false)} className="font-bold text-stone-500 hover:underline">
                 Desfazer Pix

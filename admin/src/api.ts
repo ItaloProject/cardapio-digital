@@ -40,6 +40,22 @@ export interface Pedido {
   pago_em: string | null;
   centavos_pix: number | null;
   criado_em: string;
+  entregador_id: string | null;
+  entregador_nome: string | null;
+}
+
+export interface Entregador {
+  id: string;
+  nome: string;
+  telefone: string | null;
+  veiculo: 'moto' | 'bike' | 'carro' | null;
+  ativo: boolean;
+}
+
+export interface DadosEntregador {
+  nome: string;
+  telefone: string;
+  veiculo: string;
 }
 
 export interface RelatorioPedido {
@@ -150,6 +166,21 @@ export const api = {
   },
   async marcarPix(id: string, pagamento: "pago" | "pendente") {
     await chamar(`/api/cardapio/pedidos/${encodeURIComponent(id)}`, json("PATCH", { pagamento }));
+  },
+
+  // ---- entregadores ----
+  async entregadores(slug: string): Promise<Entregador[]> {
+    const r = await chamar<{ entregadores: Entregador[] }>(`/api/cardapio/entregadores?slug=${encodeURIComponent(slug)}`);
+    return r.entregadores;
+  },
+  async criarEntregador(slug: string, dados: DadosEntregador) {
+    await chamar('/api/cardapio/entregadores', json('POST', { slug, ...dados }));
+  },
+  async editarEntregador(slug: string, id: string, dados: Partial<DadosEntregador> & { ativo?: boolean }) {
+    await chamar('/api/cardapio/entregadores', json('PATCH', { slug, id, ...dados }));
+  },
+  async definirEntregador(pedidoId: string, entregadorId: string | null) {
+    await chamar(`/api/cardapio/pedidos/${encodeURIComponent(pedidoId)}`, json('PATCH', { entregadorId }));
   },
 
   // ---- telegram ----

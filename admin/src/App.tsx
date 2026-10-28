@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, ClipboardList, Clock, FileText, Eye, LogOut, Loader2, Plus, Rocket, Store, Truck, UtensilsCrossed, X } from 'lucide-react'
+import { Bike, Check, ClipboardList, Clock, FileText, Eye, LogOut, Loader2, Plus, Rocket, Store, Truck, UtensilsCrossed, X } from 'lucide-react'
 import { api, lerSessao, type Dados, type ResumoCliente, type Sessao } from './api'
 import { Login } from './Login'
 import muvoLogo from '@/assets/muvo-logo.png'
 import { Previa } from './Previa'
 import { Atendimento } from './sections/Atendimento'
 import { CardapioEditor } from './sections/Cardapio'
+import { Entregadores } from './sections/Entregadores'
 import { Horarios } from './sections/Horarios'
 import { Loja } from './sections/Loja'
 import { Pedidos } from './sections/Pedidos'
@@ -15,11 +16,12 @@ import { DatasEspeciais } from './sections/DatasEspeciais'
 import { PreviaTelegram } from './sections/PreviaTelegram'
 import { Botao, Campo, cn, entrada, slugify } from './ui'
 
-type Aba = 'loja' | 'pedidos' | 'relatorio' | 'horarios' | 'atendimento' | 'cardapio' | 'publicar'
+type Aba = 'loja' | 'pedidos' | 'entregadores' | 'relatorio' | 'horarios' | 'atendimento' | 'cardapio' | 'publicar'
 
 const ABAS: { id: Aba; rotulo: string; icone: typeof Store }[] = [
   { id: 'loja', rotulo: 'Loja', icone: Store },
   { id: 'pedidos', rotulo: 'Pedidos', icone: ClipboardList },
+  { id: 'entregadores', rotulo: 'Entregadores', icone: Bike },
   { id: 'relatorio', rotulo: 'Relatório', icone: FileText },
   { id: 'horarios', rotulo: 'Horários', icone: Clock },
   { id: 'atendimento', rotulo: 'Atendimento', icone: Truck },
@@ -322,6 +324,7 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
               {aba === 'loja' && <Loja slug={slug} pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
               {aba === 'relatorio' && slug && <Relatorio slug={slug} nome={dados?.pizzaria.nome ?? ''} />}
               {aba === 'pedidos' && slug && <Pedidos slug={slug} onVerTelegram={() => setTelegramAberta(true)} />}
+              {aba === 'entregadores' && slug && <Entregadores slug={slug} />}
               {aba === 'horarios' && (
                 <div className="space-y-6">
                   <Horarios pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />
