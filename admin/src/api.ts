@@ -21,7 +21,7 @@ export interface ResumoCliente {
   logo: string
 }
 
-export type StatusPedido = "recebido" | "preparo" | "entrega" | "concluido" | "cancelado";
+export type StatusPedido = "recebido" | "preparo" | "pronto" | "entrega" | "concluido" | "cancelado";
 
 /** Pedido como o Muvo devolve: valores numéricos do banco chegam como texto */
 export interface Pedido {
@@ -42,6 +42,35 @@ export interface Pedido {
   criado_em: string;
   entregador_id: string | null;
   entregador_nome: string | null;
+  /** "manual" para pedidos lançados pelo painel; "cardapio" para os feitos pelo cliente */
+  origem?: "cardapio" | "manual";
+}
+
+/** Uma linha do pedido lançado pelo painel. O preço não vai aqui: o servidor calcula a partir do cardápio. */
+export interface EscolhaManual {
+  categoriaId: string;
+  itemId: string;
+  varKey: string;
+  qtd: number;
+  meioItemId: string | null;
+  borda: number;
+  adicionais: number[];
+  obs: string | null;
+}
+
+export interface DadosPedidoManual {
+  slug: string;
+  modo: 'entrega' | 'retirada' | 'mesa';
+  cliente: { nome: string; telefone: string; endereco: string; referencia: string; mesa: string };
+  escolhas: EscolhaManual[];
+  pagamento: string;
+  troco: string;
+}
+
+export interface PrevisaPedidoManual {
+  subtotal: number;
+  taxa: number;
+  total: number;
 }
 
 export interface Entregador {
@@ -166,6 +195,15 @@ export const api = {
   },
   async marcarPix(id: string, pagamento: "pago" | "pendente") {
     await chamar(`/api/cardapio/pedidos/${encodeURIComponent(id)}`, json("PATCH", { pagamento }));
+  },
+
+  // ---- pedido manual (telefone, balcão, mesa) ----
+  /** Totais do pedido antes de lançar, calculados pelo servidor com o cardápio salvo */
+  async previaPedidoManual(slug: string, modo: string, escolhas: EscolhaManual[]): Promise<PrevisaPedidoManual> {
+    return chamar<PrevisaPedidoManual>('/api/cardapio/pedidos/manual', json('POST', { slug, modo, escolhas, previa: true }));
+  },
+  async criarPedidoManual(dados: DadosPedidoManual): Promise<{ id: string; numero: number; total: number }> {
+    return chamar<{ id: string; numero: number; total: number }>('/api/cardapio/pedidos/manual', json('POST', dados));
   },
 
   // ---- entregadores ----

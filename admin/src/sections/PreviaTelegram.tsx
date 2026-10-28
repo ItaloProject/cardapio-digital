@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowDown } from 'lucide-react'
 import { api, type Pedido } from '../api'
+import { valorPixEsperado } from '../resumo'
+import { horaBrasilia, moeda } from '../format'
 
 const INTERVALO_MS = 20000
 const PAINEL = 'painel-cardapio.pages.dev'
 /** Distância do fim, em pixels, para considerar que a pessoa está lendo as mensagens antigas */
 const LIMITE_FUNDO = 80
 
-const moeda = (valor: number) => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
 
 /** Monta as linhas do alerta com o mesmo conteúdo que o bot envia no Telegram */
 function linhasDoAlerta(p: Pedido, nome: string): string[] {
@@ -17,7 +17,7 @@ function linhasDoAlerta(p: Pedido, nome: string): string[] {
   const modo = p.modo === 'entrega' ? '🛵 Entrega' : p.modo === 'retirada' ? '🏪 Retirada' : `🍽 Mesa ${p.cliente.mesa ?? ''}`.trim()
 
   linhas.push(`🍕 Novo pedido #${p.numero} · ${nome}`)
-  linhas.push(`${modo} · ${hora(p.criado_em)}`)
+  linhas.push(`${modo} · ${horaBrasilia(p.criado_em)}`)
   linhas.push('')
 
   if (p.cliente.nome) linhas.push(`👤 ${p.cliente.nome}${p.cliente.telefone ? ` · ${p.cliente.telefone}` : ''}`)
@@ -36,7 +36,7 @@ function linhasDoAlerta(p: Pedido, nome: string): string[] {
   linhas.push(`Total: ${moeda(total)} (${p.pagamento})`)
   if (p.pagamento === 'Dinheiro' && p.troco) linhas.push(`Troco para ${p.troco}`)
   if (p.pagamento === 'Pix' && p.centavos_pix !== null) {
-    const esperado = Math.round(total * 100 + p.centavos_pix) / 100
+    const esperado = valorPixEsperado(p)
     linhas.push(`💰 Pix esperado: ${moeda(esperado)}. Confira no extrato.`)
   }
   linhas.push('')
@@ -149,7 +149,7 @@ export function PreviaTelegram({ slug, nome, onFechar }: { slug: string; nome: s
                 {destacar(linha, i)}
               </div>
             ))}
-            <p className="mt-1 text-right text-[11px] text-stone-400">{hora(p.criado_em)}</p>
+            <p className="mt-1 text-right text-[11px] text-stone-400">{horaBrasilia(p.criado_em)}</p>
           </div>
         ))}
       </div>

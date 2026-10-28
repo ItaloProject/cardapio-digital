@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bell, BellOff, Bike, Loader2, Phone, Smartphone, Store, UtensilsCrossed, X } from 'lucide-react'
+import { Bell, BellOff, Bike, Loader2, Phone, Plus, Smartphone, Store, UtensilsCrossed, X } from 'lucide-react'
+import type { Cardapio, Pizzaria } from '@/types'
 import { api, type Entregador, type Pedido, type StatusPedido } from '../api'
+import { NovoPedido } from './NovoPedido'
 import { Botao, Cartao, cn } from '../ui'
 import { lerOfx, type Credito } from '../ofx'
 import { ResumoDia } from './ResumoDia'
+import { valorPixEsperado } from '../resumo'
+import { horaCurta, moeda } from '../format'
+import { ABERTOS, PRAZO_MINUTOS, STATUS, proximos } from '../status'
 
 const INTERVALO_MS = 20000
 
@@ -13,39 +18,15 @@ const MODO: Record<Pedido['modo'], { rotulo: string; icone: typeof Bike }> = {
   mesa: { rotulo: 'Mesa', icone: UtensilsCrossed },
 }
 
-const STATUS: Record<StatusPedido, { rotulo: string; classe: string }> = {
-  recebido: { rotulo: 'Recebido', classe: 'bg-amber-100 text-amber-800' },
-  preparo: { rotulo: 'Em preparo', classe: 'bg-sky-100 text-sky-800' },
-  entrega: { rotulo: 'Saiu para entrega', classe: 'bg-violet-100 text-violet-800' },
-  concluido: { rotulo: 'Concluído', classe: 'bg-green-100 text-green-800' },
-  cancelado: { rotulo: 'Cancelado', classe: 'bg-stone-200 text-stone-600' },
-}
-
 const FILTROS = [
   { id: 'novos', rotulo: 'Novos', status: ['recebido'] },
-  { id: 'andamento', rotulo: 'Em andamento', status: ['preparo', 'entrega'] },
+  { id: 'andamento', rotulo: 'Em andamento', status: ['preparo', 'pronto', 'entrega'] },
   { id: 'finalizados', rotulo: 'Finalizados', status: ['concluido', 'cancelado'] },
 ] as const
 
 type Filtro = (typeof FILTROS)[number]['id']
 
-/** Próximos passos possíveis a partir do status atual */
-function proximos(p: Pedido): { status: StatusPedido; rotulo: string }[] {
-  if (p.status === 'recebido') return [{ status: 'preparo', rotulo: 'Iniciar preparo' }, { status: 'cancelado', rotulo: 'Cancelar' }]
-  if (p.status === 'preparo') {
-    return p.modo === 'entrega'
-      ? [{ status: 'entrega', rotulo: 'Saiu para entrega' }, { status: 'cancelado', rotulo: 'Cancelar' }]
-      : [{ status: 'concluido', rotulo: 'Entregue' }, { status: 'cancelado', rotulo: 'Cancelar' }]
-  }
-  if (p.status === 'entrega') return [{ status: 'concluido', rotulo: 'Entregue' }]
-  return []
-}
 
-const dinheiro = (v: string | number) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-
-/** Minutos que a pizzaria tem para atender cada pedido aberto. Passou disso, o cartão fica em destaque. */
-const PRAZO_MINUTOS: Record<Pedido['modo'], number> = { entrega: 45, retirada: 20, mesa: 20 }
-const ABERTOS: StatusPedido[] = ['recebido', 'preparo', 'entrega']
 
 const minutosDesde = (iso: string, agora: number) => Math.max(0, Math.floor((agora - Date.parse(iso)) / 60000))
 const formatarTempo = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`)
@@ -69,7 +50,7 @@ function casarExtrato(pedidos: Pedido[], creditos: Credito[]) {
   for (const credito of creditos) {
     const centavos = Math.round(credito.valor * 100)
     const pedido = candidatos.find(
-      (p) => !usados.has(p.id) && Math.round(Number(p.total) * 100) + (p.centavos_pix ?? 0) === centavos && credito.data >= diaAnterior(p.criado_em),
+      (p) => !usados.has(p.id) && Math.round(valorPixEsperado(p) * 100) === centavos && credito.data >= diaAnterior(p.criado_em),
     )
     if (pedido) {
       usados.add(pedido.id)
@@ -112,7 +93,7 @@ function tocarAviso(contexto: AudioContext) {
   }
 }
 
-export function Pedidos({ slug, onVerTelegram }: { slug: string; onVerTelegram?: () => void }) {
+export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram }: { slug: string; cardapio: Cardapio; pizzaria: Pizzaria; onVerTelegram?: () => void }) {
   const [pedidos, setPedidos] = useState<Pedido[]>([])
   // Relógio para atualizar o "há X min" dos cartões sem precisar recarregar a lista
   const [agora, setAgora] = useState(() => Date.now())
@@ -202,6 +183,7 @@ export function Pedidos({ slug, onVerTelegram }: { slug: string; onVerTelegram?:
   }
 
   const [somLigado, setSomLigado] = useState(false)
+  const [novoAberto, setNovoAberto] = useState(false)
   const [menuAlertas, setMenuAlertas] = useState(false)
   const [mostrarAntigos, setMostrarAntigos] = useState(false)
   // Números dos pedidos que acabaram de chegar; o aviso some sozinho depois de alguns segundos
@@ -374,6 +356,19 @@ export function Pedidos({ slug, onVerTelegram }: { slug: string; onVerTelegram?:
 
   return (
     <div className="space-y-3">
+      {novoAberto && (
+        <NovoPedido
+          slug={slug}
+          cardapio={cardapio}
+          pizzaria={pizzaria}
+          onFechar={() => setNovoAberto(false)}
+          onCriado={() => {
+            setNovoAberto(false)
+            setFiltro('novos')
+            carregar()
+          }}
+        />
+      )}
       <ResumoDia pedidos={pedidos} agora={new Date(agora)} onConferirExtrato={() => arquivoRef.current?.click()} />
       {chegada && (
         <div className="fixed inset-x-4 top-20 z-50 flex items-center justify-between gap-3 rounded-2xl bg-acc px-4 py-3 text-white shadow-xl sm:inset-x-auto sm:right-8 sm:w-96">
@@ -431,6 +426,9 @@ export function Pedidos({ slug, onVerTelegram }: { slug: string; onVerTelegram?:
               if (arquivo) importarExtrato(arquivo)
             }}
           />
+          <Botao variante="padrao" onClick={() => setNovoAberto(true)}>
+            <Plus className="size-4" /> Novo pedido
+          </Botao>
           <div className="relative">
             <Botao onClick={() => setMenuAlertas((v) => !v)} variante={notificacoes === 'ligadas' || somLigado ? 'primario' : 'padrao'} aria-expanded={menuAlertas}>
               <Bell className="size-4" /> Alertas
@@ -508,7 +506,7 @@ export function Pedidos({ slug, onVerTelegram }: { slug: string; onVerTelegram?:
                   <li key={c.pedido.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm">
                     <div className="min-w-0">
                       <p className="font-bold">
-                        Pedido #{c.pedido.numero} · {dinheiro(c.credito.valor)}
+                        Pedido #{c.pedido.numero} · {moeda(c.credito.valor)}
                       </p>
                       <p className="truncate text-xs text-stone-500">
                         {formatarData(c.credito.data)} · {c.credito.descricao || 'Crédito sem descrição'}
@@ -535,7 +533,7 @@ export function Pedidos({ slug, onVerTelegram }: { slug: string; onVerTelegram?:
               <ul className="mt-2 space-y-1 text-stone-600">
                 {conferencia.semPedido.map((c) => (
                   <li key={c.id}>
-                    {formatarData(c.data)} · {dinheiro(c.valor)} · {c.descricao || 'sem descrição'}
+                    {formatarData(c.data)} · {moeda(c.valor)} · {c.descricao || 'sem descrição'}
                   </li>
                 ))}
               </ul>
@@ -585,7 +583,6 @@ const PIX: Record<Pedido['pagamento_status'], { rotulo: string; classe: string }
   pago: { rotulo: 'Pix recebido', classe: 'bg-green-100 text-green-800' },
 }
 
-const horaCurta = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 
 /** Comanda em texto simples: para copiar ou imprimir e lançar no caixa sem redigitar do zero */
 function textoComanda(p: Pedido): string {
@@ -599,10 +596,10 @@ function textoComanda(p: Pedido): string {
     if (i.obs) linhas.push(`   Obs.: ${i.obs}`)
   }
   linhas.push('')
-  if (p.modo === 'entrega') linhas.push(`Taxa de entrega: ${Number(p.taxa) > 0 ? dinheiro(p.taxa) : 'grátis'}`)
-  linhas.push(`TOTAL: ${dinheiro(p.total)}`)
+  if (p.modo === 'entrega') linhas.push(`Taxa de entrega: ${Number(p.taxa) > 0 ? moeda(p.taxa) : 'grátis'}`)
+  linhas.push(`TOTAL: ${moeda(p.total)}`)
   linhas.push(`Pagamento: ${p.pagamento}${p.troco ? ` (troco para ${p.troco})` : ''}`)
-  if (p.pagamento === 'Pix' && p.centavos_pix !== null) linhas.push(`Pix a receber: ${dinheiro(Number(p.total) + p.centavos_pix / 100)}`)
+  if (p.pagamento === 'Pix' && p.centavos_pix !== null) linhas.push(`Pix a receber: ${moeda(valorPixEsperado(p))}`)
   return linhas.join('\n')
 }
 
@@ -654,7 +651,7 @@ function PedidoCard({
   const proximo = acoes.find((a) => a.status !== 'cancelado')
   const cancelar = acoes.find((a) => a.status === 'cancelado')
   const pixPendente = p.pagamento === 'Pix' && p.pagamento_status !== 'pago' && p.status !== 'cancelado'
-  const valorPix = Number(p.total) + (p.centavos_pix ?? 0) / 100
+  const valorPix = valorPixEsperado(p)
   const [copiado, setCopiado] = useState<'copiado' | 'falhou' | null>(null)
 
   async function copiar() {
@@ -668,6 +665,7 @@ function PedidoCard({
         <div className="min-w-0">
           <p className="font-extrabold leading-tight">
             #{p.numero} <span className="text-xs font-semibold text-stone-500">{horaCurta(p.criado_em)}</span>
+            {p.origem === 'manual' && <span className="ml-1.5 rounded bg-stone-200 px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-stone-700">Lançado no painel</span>}
           </p>
           <p className="flex items-center gap-1 text-xs text-stone-700">
             <Icone className="size-3.5 shrink-0 text-acc" />
@@ -687,8 +685,8 @@ function PedidoCard({
       {pixPendente && p.centavos_pix !== null && (
         <div className={cn('flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-sm', p.pagamento_status === 'informado' ? 'bg-amber-100 text-amber-900' : 'bg-stone-100 text-stone-800')}>
           <span>
-            Pix <strong className="tabular-nums">{dinheiro(valorPix)}</strong>{' '}
-            <span className="text-xs text-stone-500">(+{dinheiro((p.centavos_pix ?? 0) / 100)} identificação)</span>
+            Pix <strong className="tabular-nums">{moeda(valorPix)}</strong>{' '}
+            <span className="text-xs text-stone-500">(+{moeda((p.centavos_pix ?? 0) / 100)} identificação)</span>
           </span>
           <span className="text-xs font-bold uppercase tracking-wide">{PIX[p.pagamento_status].rotulo}</span>
         </div>
@@ -762,10 +760,10 @@ function PedidoCard({
             Pagamento: <span className="font-semibold">{p.pagamento}</span>
             {p.troco && <span className="text-xs"> · troco para {p.troco}</span>}
             {p.modo === 'entrega' && (
-              <span className="text-xs text-stone-500"> · taxa {taxa > 0 ? dinheiro(taxa) : 'grátis'}</span>
+              <span className="text-xs text-stone-500"> · taxa {taxa > 0 ? moeda(taxa) : 'grátis'}</span>
             )}
           </p>
-          <p className="font-extrabold tabular-nums">Total {dinheiro(p.total)}</p>
+          <p className="font-extrabold tabular-nums">Total {moeda(p.total)}</p>
         </div>
 
         <div className="flex items-center justify-between gap-3 text-xs">

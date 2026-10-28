@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, Copy, Plus, Trash2, X } from 'lucide-react'
 import type { Cardapio, Categoria, Item, Opcao, Tag, Tamanho } from '@/types'
 import { Area, Botao, BotaoIcone, Campo, Cartao, Chave, Imagem, Numero, Texto, cn, slugify } from '../ui'
+import { moeda } from '../format'
 
 const TAGS: { id: Tag; rotulo: string; emoji: string }[] = [
   { id: 'mais-pedida', rotulo: 'Mais pedida', emoji: '⭐' },
@@ -11,7 +12,6 @@ const TAGS: { id: Tag; rotulo: string; emoji: string }[] = [
   { id: 'promocao', rotulo: 'Promoção', emoji: '🏷️' },
 ]
 
-const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
 function mover<T>(lista: T[], i: number, d: -1 | 1) {
   const j = i + d
@@ -29,10 +29,10 @@ function idUnico(base: string, existentes: string[]) {
 }
 
 function resumoPreco(item: Item) {
-  if (typeof item.preco === 'number') return item.preco > 0 ? brl(item.preco) : 'sem preço'
+  if (typeof item.preco === 'number') return item.preco > 0 ? moeda(item.preco) : 'sem preço'
   const valores = Object.values(item.preco).filter((v) => v > 0)
   if (!valores.length) return 'sem preço'
-  return valores.length > 1 ? `a partir de ${brl(Math.min(...valores))}` : brl(valores[0])
+  return valores.length > 1 ? `a partir de ${moeda(Math.min(...valores))}` : moeda(valores[0])
 }
 
 // ---------- tamanhos / bordas / adicionais ----------

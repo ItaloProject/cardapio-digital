@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import { Download, Loader2, Printer } from 'lucide-react'
 import { api, type Relatorio as RelatorioMes } from '../api'
 import { Botao, Cartao, cn } from '../ui'
-
-const moeda = (valor: number) => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+import { moeda } from '../format'
 const mesAtual = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).slice(0, 7)
 const dataHora = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })

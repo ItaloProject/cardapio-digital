@@ -3,8 +3,7 @@ import { Banknote, Bike, ChevronDown, FileUp, Receipt, Store, UtensilsCrossed, W
 import type { Pedido } from '../api'
 import { resumoDoDia } from '../resumo'
 import { Botao, Cartao, cn } from '../ui'
-
-const moeda = (valor: number) => valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+import { moeda } from '../format'
 
 function Indicador({ rotulo, valor, detalhe, icone: Icone, destaque }: { rotulo: string; valor: string; detalhe?: string; icone: typeof Bike; destaque?: boolean }) {
   return (
