@@ -45,18 +45,21 @@ export function NovoPedido({
   pizzaria,
   onFechar,
   onCriado,
+  comanda,
 }: {
   slug: string
   cardapio: Cardapio
   pizzaria: Pizzaria
   onFechar: () => void
   onCriado: (numero: number) => void
+  /** Quando vem de uma mesa: lança a rodada na comanda, sem cliente nem pagamento */
+  comanda?: { id: string; mesa: string }
 }) {
   const config = pizzaria.pedidos
   const modos = config.modos
   const pagamentos = config.pagamentos.filter((p) => p !== 'Pix' || !!config.chavePix?.trim())
 
-  const [modo, setModo] = useState<ModoAtendimento>(modos[0] ?? 'retirada')
+  const [modo, setModo] = useState<ModoAtendimento>(comanda ? 'mesa' : (modos[0] ?? 'retirada'))
   const [cliente, setCliente] = useState(PEDIDO_VAZIO)
   const [pagamento, setPagamento] = useState(pagamentos[0] ?? '')
   const [troco, setTroco] = useState('')
@@ -166,7 +169,7 @@ export function NovoPedido({
     if (itens.length === 0) return setErro('Adicione pelo menos um item.')
     setSalvando(true)
     try {
-      const r = await api.criarPedidoManual({ slug, modo, cliente, escolhas: itens, pagamento, troco })
+      const r = comanda ? await api.lancarRodada(comanda.id, itens) : await api.criarPedidoManual({ slug, modo, cliente, escolhas: itens, pagamento, troco })
       onCriado(r.numero)
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível lançar o pedido')
@@ -185,15 +188,17 @@ export function NovoPedido({
       <form onSubmit={lancar} onClick={(e) => e.stopPropagation()} className="my-6 w-full max-w-2xl space-y-5 rounded-2xl bg-white p-5 shadow-2xl">
         <div className="flex items-start justify-between">
           <div>
-            <h2 className="text-xl font-extrabold">Novo pedido</h2>
-            <p className="text-sm text-stone-500">Pedido por telefone, balcão ou mesa. Não avisa no Telegram nem no celular.</p>
+            <h2 className="text-xl font-extrabold">{comanda ? `Lançar itens · Mesa ${comanda.mesa}` : 'Novo pedido'}</h2>
+            <p className="text-sm text-stone-500">
+              {comanda ? 'Os itens vão para a cozinha na hora.' : 'Pedido por telefone, balcão ou mesa. Não avisa no Telegram nem no celular.'}
+            </p>
           </div>
           <button type="button" onClick={onFechar} aria-label="Fechar" className="rounded-lg p-1 hover:bg-stone-100">
             <X className="size-5" />
           </button>
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className={cn('grid gap-2 sm:grid-cols-3', comanda && 'hidden')}>
           {modos.map((m) => (
             <button
               key={m}
@@ -206,7 +211,7 @@ export function NovoPedido({
           ))}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className={cn('grid gap-4 sm:grid-cols-2', comanda && 'hidden')}>
           <Campo rotulo="Nome do cliente">
             <Texto {...campo('nome')} placeholder="Ex.: Maria" maxLength={60} />
           </Campo>
@@ -341,7 +346,7 @@ export function NovoPedido({
           )}
         </section>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className={cn('grid gap-4 sm:grid-cols-2', comanda && 'hidden')}>
           <Campo rotulo="Pagamento">
             <select value={pagamento} onChange={(e) => setPagamento(e.target.value)} className={entrada}>
               {pagamentos.map((p) => (
@@ -388,7 +393,7 @@ export function NovoPedido({
           </Botao>
           <Botao type="submit" disabled={salvando || itens.length === 0}>
             {salvando && <Loader2 className="size-4 animate-spin" />}
-            Lançar pedido
+            {comanda ? 'Lançar itens' : 'Lançar pedido'}
           </Botao>
         </div>
       </form>

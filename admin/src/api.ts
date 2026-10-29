@@ -76,6 +76,25 @@ export interface PrevisaPedidoManual {
   total: number;
 }
 
+export interface Comanda {
+  id: string;
+  mesa: string;
+  aberta_em: string;
+  total: number;
+  rodadas: number;
+  status?: "aberta" | "fechada";
+}
+
+export interface RodadaComanda {
+  id: string;
+  numero: number;
+  itens: { nome: string; variante: string | null; qtd: number; preco: number; detalhes: string[]; obs: string | null }[];
+  subtotal: number;
+  total: number;
+  status: StatusPedido;
+  criado_em: string;
+}
+
 export interface Entregador {
   id: string;
   nome: string;
@@ -198,6 +217,26 @@ export const api = {
   },
   async marcarPix(id: string, pagamento: "pago" | "pendente") {
     await chamar(`/api/cardapio/pedidos/${encodeURIComponent(id)}`, json("PATCH", { pagamento }));
+  },
+
+  // ---- comandas de mesa (garçom) ----
+  async comandas(slug: string): Promise<Comanda[]> {
+    const r = await chamar<{ comandas: Comanda[] }>(`/api/cardapio/comandas?slug=${encodeURIComponent(slug)}`);
+    return r.comandas;
+  },
+  async abrirComanda(slug: string, mesa: string): Promise<Comanda> {
+    const r = await chamar<{ comanda: Comanda }>("/api/cardapio/comandas", json("POST", { slug, mesa }));
+    return r.comanda;
+  },
+  async detalheComanda(id: string): Promise<{ comanda: Comanda; rodadas: RodadaComanda[] }> {
+    return chamar<{ comanda: Comanda; rodadas: RodadaComanda[] }>(`/api/cardapio/comandas/${encodeURIComponent(id)}`);
+  },
+  async lancarRodada(comandaId: string, escolhas: EscolhaManual[]): Promise<{ id: string; numero: number; total: number }> {
+    const r = await chamar<{ pedido: { id: string; numero: number; total: number } }>(`/api/cardapio/comandas/${encodeURIComponent(comandaId)}/rodadas`, json("POST", { escolhas }));
+    return r.pedido;
+  },
+  async fecharComanda(comandaId: string, pagamento: string, troco: string): Promise<{ total: number }> {
+    return chamar<{ total: number }>(`/api/cardapio/comandas/${encodeURIComponent(comandaId)}/fechar`, json("POST", { pagamento, troco }));
   },
 
   // ---- pedido manual (telefone, balcão, mesa) ----
