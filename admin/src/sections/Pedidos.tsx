@@ -189,6 +189,15 @@ export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram }: { slug: str
   const [somLigado, setSomLigado] = useState(false)
   const [novoAberto, setNovoAberto] = useState(false)
   const [menuAlertas, setMenuAlertas] = useState(false)
+  // Esc fecha o menu de Alertas, como em qualquer popover
+  useEffect(() => {
+    if (!menuAlertas) return
+    const aoApertarTecla = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuAlertas(false)
+    }
+    window.addEventListener('keydown', aoApertarTecla)
+    return () => window.removeEventListener('keydown', aoApertarTecla)
+  }, [menuAlertas])
   const [mostrarAntigos, setMostrarAntigos] = useState(false)
   // Números dos pedidos que acabaram de chegar; o aviso some sozinho depois de alguns segundos
   const [chegada, setChegada] = useState<number[] | null>(null)
@@ -385,7 +394,7 @@ export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram }: { slug: str
       )}
       <ResumoDia pedidos={pedidos} agora={new Date(agora)} onConferirExtrato={() => arquivoRef.current?.click()} />
       {chegada && (
-        <div className="fixed inset-x-4 top-20 z-50 flex items-center justify-between gap-3 rounded-2xl bg-acc px-4 py-3 text-white shadow-xl sm:inset-x-auto sm:right-8 sm:w-96">
+        <div role="status" aria-live="polite" className="fixed inset-x-4 top-20 z-50 flex items-center justify-between gap-3 rounded-2xl bg-acc px-4 py-3 text-white shadow-xl sm:inset-x-auto sm:right-8 sm:w-96">
           <div className="min-w-0">
             <p className="font-extrabold">{chegada.length > 1 ? `${chegada.length} pedidos novos` : `Pedido novo #${chegada[0]}`}</p>
             <p className="text-sm text-white/80">Chegou agora na fila de novos.</p>
