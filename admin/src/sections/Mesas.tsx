@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowLeft, Loader2, Plus } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Loader2, Plus } from 'lucide-react'
 import type { Cardapio, Pizzaria } from '@/types'
 import { api, type Comanda, type RodadaComanda } from '../api'
 import { horaCurta, moeda } from '../format'
@@ -189,7 +189,7 @@ export function Mesas({ slug, cardapio, pizzaria }: { slug: string; cardapio: Ca
           <div className="flex-1">
             <Texto valor={mesa} onChange={setMesa} placeholder="Número ou nome da mesa" maxLength={20} />
           </div>
-          <Botao type="submit" disabled={ocupado || !mesa.trim()}>
+          <Botao type="submit" disabled={ocupado || !mesa.trim()} className="disabled:border-stone-300 disabled:bg-stone-200 disabled:text-stone-600">
             {ocupado && <Loader2 className="size-4 animate-spin" />}
             Abrir mesa
           </Botao>
@@ -213,7 +213,10 @@ export function Mesas({ slug, cardapio, pizzaria }: { slug: string; cardapio: Ca
                       Aberta às {horaCurta(c.aberta_em)} · {c.rodadas} {c.rodadas === 1 ? 'rodada' : 'rodadas'}
                     </span>
                   </span>
-                  <span className="font-extrabold tabular-nums">{moeda(c.total)}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="font-extrabold tabular-nums">{moeda(c.total)}</span>
+                    <ChevronRight className="size-4 text-stone-400" />
+                  </span>
                 </button>
               </li>
             ))}

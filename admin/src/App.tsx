@@ -36,6 +36,9 @@ const ABAS: { id: Aba; rotulo: string; icone: typeof Store }[] = [
 ]
 
 /** Abas do dono da pizzaria: a operação do dia vem primeiro */
+/** Abas de operação: a prévia do cardápio não ajuda nelas, então a coluna some */
+const ABAS_SEM_PREVIA: Aba[] = ['mesas', 'cozinha', 'equipe']
+
 const ABAS_DONO: Aba[] = ['pedidos', 'mesas', 'equipe', 'relatorio', 'cardapio', 'atendimento', 'horarios', 'loja']
 
 type Estado = 'salvo' | 'pendente' | 'salvando' | 'erro'
@@ -350,7 +353,7 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
           )}
         </main>
 
-        {!garcomSlug && (aba !== 'pedidos' || telegramAberta) && (
+        {!garcomSlug && !ABAS_SEM_PREVIA.includes(aba) && (aba !== 'pedidos' || telegramAberta) && (
           <aside className="hidden xl:block">
             <div className="sticky top-24 h-[calc(100dvh-8rem)]">
               {aba === 'pedidos' && slug ? (
