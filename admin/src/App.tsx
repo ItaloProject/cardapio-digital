@@ -282,20 +282,22 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
           </div>
 
           <div className="ml-auto flex items-center gap-2 text-sm font-semibold text-stone-500 sm:gap-3">
-            {aba !== 'pedidos' && estado === 'salvo' && (
+            {!garcomSlug && aba !== 'pedidos' && estado === 'salvo' && (
               <span className="flex items-center gap-1.5 text-green-700">
                 <Check className="size-4" /> <span className="hidden sm:inline">Salvo</span>
               </span>
             )}
-            {aba !== 'pedidos' && (estado === 'pendente' || estado === 'salvando') && (
+            {!garcomSlug && aba !== 'pedidos' && (estado === 'pendente' || estado === 'salvando') && (
               <span className="flex items-center gap-1.5">
                 <Loader2 className="size-4 animate-spin" /> <span className="hidden sm:inline">Salvando…</span>
               </span>
             )}
-            {aba !== 'pedidos' && estado === 'erro' && <span className="text-red-600">Erro ao salvar</span>}
-            <Botao className={cn('xl:hidden', aba === 'pedidos' && 'hidden')} onClick={() => setPreviaMovel(true)}>
-              <Eye className="size-4" /> Prévia
-            </Botao>
+            {!garcomSlug && aba !== 'pedidos' && estado === 'erro' && <span className="text-red-600">Erro ao salvar</span>}
+            {!garcomSlug && (
+              <Botao className={cn('xl:hidden', aba === 'pedidos' && 'hidden')} onClick={() => setPreviaMovel(true)}>
+                <Eye className="size-4" /> Prévia
+              </Botao>
+            )}
             <span className="hidden text-xs text-stone-400 md:inline">{usuario}</span>
             <button type="button" onClick={onSair} aria-label="Sair" title="Sair" className="grid size-9 shrink-0 place-items-center rounded-lg text-stone-500 hover:bg-stone-200/70">
               <LogOut className="size-4" />

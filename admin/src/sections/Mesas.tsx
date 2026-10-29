@@ -208,7 +208,7 @@ export function Mesas({ slug, cardapio, pizzaria }: { slug: string; cardapio: Ca
               <li key={c.id}>
                 <button type="button" onClick={() => selecionar(c)} className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left text-sm hover:bg-stone-50">
                   <span>
-                    <span className="block font-extrabold">Mesa {c.mesa}</span>
+                    <span className="line-clamp-2 block font-extrabold">Mesa {c.mesa}</span>
                     <span className="text-xs text-stone-500">
                       Aberta às {horaCurta(c.aberta_em)} · {c.rodadas} {c.rodadas === 1 ? 'rodada' : 'rodadas'}
                     </span>
