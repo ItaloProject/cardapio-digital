@@ -18,6 +18,7 @@ export function Mesas({ slug, cardapio, pizzaria }: { slug: string; cardapio: Ca
   const [rodadas, setRodadas] = useState<RodadaComanda[]>([])
   const [lancando, setLancando] = useState(false)
   const [fechando, setFechando] = useState(false)
+  const [carregandoItens, setCarregandoItens] = useState(false)
   const pagamentos = pizzaria.pedidos.pagamentos.filter((p) => p !== 'Pix' || !!pizzaria.pedidos.chavePix?.trim())
   const [pagamento, setPagamento] = useState(pagamentos[0] ?? '')
   const [troco, setTroco] = useState('')
@@ -60,9 +61,16 @@ export function Mesas({ slug, cardapio, pizzaria }: { slug: string; cardapio: Ca
     setErro('')
     setFechando(false)
     setAtual(c)
-    const d = await api.detalheComanda(c.id)
-    setAtual(d.comanda)
-    setRodadas(d.rodadas)
+    setCarregandoItens(true)
+    try {
+      const d = await api.detalheComanda(c.id)
+      setAtual(d.comanda)
+      setRodadas(d.rodadas)
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível abrir a mesa')
+    } finally {
+      setCarregandoItens(false)
+    }
   }
 
   async function atualizarAtual() {
@@ -100,7 +108,9 @@ export function Mesas({ slug, cardapio, pizzaria }: { slug: string; cardapio: Ca
         <Cartao titulo={`Mesa ${atual.mesa}`} descricao={`Aberta às ${horaCurta(atual.aberta_em)}`} acao={<span className="text-2xl font-extrabold tabular-nums">{moeda(atual.total)}</span>}>
           {erro && <p className="mb-3 text-sm font-semibold text-red-600">{erro}</p>}
 
-          {ativas.length === 0 ? (
+          {carregandoItens ? (
+            <p className="text-sm text-stone-500">Carregando itens…</p>
+          ) : ativas.length === 0 ? (
             <p className="text-sm text-stone-500">Nenhum item lançado ainda.</p>
           ) : (
             <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200">
@@ -124,7 +134,7 @@ export function Mesas({ slug, cardapio, pizzaria }: { slug: string; cardapio: Ca
 
           {atual.status === 'aberta' && (
             <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-              <Botao onClick={() => setLancando(true)} className="flex-1">
+              <Botao variante="primario" onClick={() => setLancando(true)} className="flex-1">
                 <Plus className="size-4" /> Lançar itens
               </Botao>
               {!fechando && (
