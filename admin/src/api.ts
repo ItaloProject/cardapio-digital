@@ -176,7 +176,15 @@ async function chamar<T>(caminho: string, init: RequestInit = {}): Promise<T> {
     cabecalhos.set('Content-Type', 'application/json')
   }
 
-  const r = await fetch(`${MUVO_API}${caminho}`, { ...init, headers: cabecalhos })
+  // Sem limite, uma conexão travada deixava a tela carregando para sempre; uploads ficam de fora
+  const sinal = init.signal ?? (init.body instanceof FormData ? undefined : AbortSignal.timeout(20000))
+  let r: Response
+  try {
+    r = await fetch(`${MUVO_API}${caminho}`, { ...init, headers: cabecalhos, signal: sinal })
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'TimeoutError') throw new Error('A conexão demorou demais. Tente de novo.')
+    throw e
+  }
   const corpo = (await r.json().catch(() => ({}))) as { error?: string }
   if (r.status === 401 && sessao) {
     gravarSessao(null)

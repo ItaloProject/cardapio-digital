@@ -323,7 +323,16 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
         </nav>
 
         <main className="min-w-0 pb-24">
-          {erro && <p className="rounded-xl bg-red-50 p-4 font-semibold text-red-700">{erro}</p>}
+          {erro && (
+            <div className="flex flex-col items-start gap-3 rounded-xl bg-red-50 p-4">
+              <p className="font-semibold text-red-700">{erro}</p>
+              {slug && (
+                <Botao variante="padrao" onClick={() => abrir(slug)}>
+                  Tentar de novo
+                </Botao>
+              )}
+            </div>
+          )}
           {!dados && !erro && (
             <div className="grid h-64 place-items-center text-stone-500">
               <Loader2 className="size-6 animate-spin" />
