@@ -71,6 +71,15 @@ export function Equipe({ slug }: { slug: string }) {
 
   return (
     <div className="space-y-5">
+      <Cartao titulo="Código da pizzaria" descricao="O garçom digita este código na tela de entrada, em Sou garçom.">
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-mono text-2xl font-extrabold">{slug}</p>
+          <Botao variante="padrao" onClick={() => navigator.clipboard?.writeText(slug)}>
+            Copiar código
+          </Botao>
+        </div>
+      </Cartao>
+
       <Cartao titulo="Novo garçom" descricao="O garçom entra no painel com o código desta pizzaria, o login e a senha que você definir aqui. Não precisa de conta no Muvo.">
         <form onSubmit={criar} className="grid gap-4 sm:grid-cols-3">
           <Campo rotulo="Nome">
