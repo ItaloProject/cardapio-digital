@@ -12,6 +12,8 @@ import { ABERTOS, PRAZO_MINUTOS, STATUS, proximos } from '../status'
 
 const INTERVALO_MS = 20000
 
+const MOTIVOS_CANCELAMENTO = ['Cliente desistiu', 'Pedido duplicado', 'Sem entregador disponível', 'Item em falta', 'Endereço fora da área de entrega', 'Erro no pedido', 'Outro']
+
 const MODO: Record<Pedido['modo'], { rotulo: string; icone: typeof Bike }> = {
   entrega: { rotulo: 'Entrega', icone: Bike },
   retirada: { rotulo: 'Retirada', icone: Store },
@@ -254,12 +256,12 @@ export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram }: { slug: str
     return () => window.clearInterval(timer)
   }, [carregar])
 
-  async function mudar(p: Pedido, status: StatusPedido) {
+  async function mudar(p: Pedido, status: StatusPedido, motivo?: string) {
     setTrocando(p.id)
     setErro('')
     try {
-      await api.mudarStatus(p.id, status)
-      setPedidos((lista) => lista.map((x) => (x.id === p.id ? { ...x, status } : x)))
+      await api.mudarStatus(p.id, status, motivo)
+      setPedidos((lista) => lista.map((x) => (x.id === p.id ? { ...x, status, motivo_cancelamento: status === 'cancelado' ? motivo ?? null : null } : x)))
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível mudar o status')
     } finally {
@@ -553,7 +555,7 @@ export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram }: { slug: str
       ) : (
         <div className="grid justify-start gap-3 grid-cols-[repeat(auto-fill,minmax(280px,320px))]">
           {visiveis.map((p) => (
-            <PedidoCard key={p.id} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s) => mudar(p, s)} onPix={(pago) => marcarPix(p, pago)} entregadores={entregadores} onEntregador={(id) => definirEntregador(p, id)} />
+            <PedidoCard key={p.id} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s, m) => mudar(p, s, m)} onPix={(pago) => marcarPix(p, pago)} entregadores={entregadores} onEntregador={(id) => definirEntregador(p, id)} />
           ))}
         </div>
       )}
@@ -567,7 +569,7 @@ export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram }: { slug: str
               {pedidos
                 .filter((p) => p.status === 'recebido' && !recente(p))
                 .map((p) => (
-                  <PedidoCard key={p.id} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s) => mudar(p, s)} onPix={(pago) => marcarPix(p, pago)} entregadores={entregadores} onEntregador={(id) => definirEntregador(p, id)} />
+                  <PedidoCard key={p.id} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s, m) => mudar(p, s, m)} onPix={(pago) => marcarPix(p, pago)} entregadores={entregadores} onEntregador={(id) => definirEntregador(p, id)} />
                 ))}
             </div>
           )}
@@ -634,7 +636,7 @@ function PedidoCard({
   pedido: Pedido
   agora: number
   ocupado: boolean
-  onMudar: (s: StatusPedido) => void
+  onMudar: (s: StatusPedido, motivo?: string) => void
   onPix: (pago: boolean) => void
   entregadores: Entregador[]
   onEntregador: (id: string | null) => void
@@ -653,6 +655,10 @@ function PedidoCard({
   const pixPendente = p.pagamento === 'Pix' && p.pagamento_status !== 'pago' && p.status !== 'cancelado'
   const valorPix = valorPixEsperado(p)
   const [copiado, setCopiado] = useState<'copiado' | 'falhou' | null>(null)
+  const [cancelando, setCancelando] = useState(false)
+  const [motivo, setMotivo] = useState('')
+  const [outroMotivo, setOutroMotivo] = useState('')
+  const textoMotivo = motivo === 'Outro' ? outroMotivo.trim() : motivo
 
   async function copiar() {
     setCopiado((await copiarComanda(p)) ? 'copiado' : 'falhou')
@@ -730,6 +736,33 @@ function PedidoCard({
         </label>
       )}
 
+      {cancelando && (
+        <div className="space-y-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm">
+          <p className="font-bold text-red-700">Motivo do cancelamento</p>
+          <select value={motivo} onChange={(e) => setMotivo(e.target.value)} className="w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm">
+            <option value="">Escolher…</option>
+            {MOTIVOS_CANCELAMENTO.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+          {motivo === 'Outro' && (
+            <input value={outroMotivo} onChange={(e) => setOutroMotivo(e.target.value)} maxLength={200} placeholder="Descreva o motivo" className="w-full rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm" />
+          )}
+          <div className="flex gap-2">
+            <Botao variante="fantasma" onClick={() => setCancelando(false)}>
+              Voltar
+            </Botao>
+            <Botao variante="primario" disabled={ocupado || !textoMotivo} onClick={() => onMudar('cancelado', textoMotivo)} className="flex-1">
+              Confirmar cancelamento
+            </Botao>
+          </div>
+        </div>
+      )}
+
+      {p.status === 'cancelado' && p.motivo_cancelamento && <p className="text-xs font-semibold text-stone-600">Motivo: {p.motivo_cancelamento}</p>}
+
       <div className="space-y-2 border-t border-stone-100 pt-2 text-sm">
         <ul className="divide-y divide-stone-100 rounded-lg border border-stone-200">
           {p.itens.map((i, idx) => (
@@ -787,7 +820,7 @@ function PedidoCard({
               </button>
             )}
             {cancelar && (
-              <button type="button" disabled={ocupado} onClick={() => onMudar(cancelar.status)} className="font-bold text-red-600 hover:underline">
+              <button type="button" disabled={ocupado} onClick={() => setCancelando(true)} className="font-bold text-red-600 hover:underline">
                 Cancelar
               </button>
             )}

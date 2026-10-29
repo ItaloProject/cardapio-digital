@@ -44,6 +44,7 @@ export interface Pedido {
   entregador_nome: string | null;
   /** "manual" para pedidos lançados pelo painel; "cardapio" para os feitos pelo cliente */
   origem?: "cardapio" | "manual";
+  motivo_cancelamento?: string | null;
 }
 
 /** Uma linha do pedido lançado pelo painel. O preço não vai aqui: o servidor calcula a partir do cardápio. */
@@ -190,8 +191,8 @@ export const api = {
     const r = await chamar<{ pedidos: Pedido[] }>(`/api/cardapio/pedidos?slug=${encodeURIComponent(slug)}`);
     return r.pedidos;
   },
-  async mudarStatus(id: string, status: StatusPedido) {
-    await chamar(`/api/cardapio/pedidos/${encodeURIComponent(id)}`, json("PATCH", { status }));
+  async mudarStatus(id: string, status: StatusPedido, motivo?: string) {
+    await chamar(`/api/cardapio/pedidos/${encodeURIComponent(id)}`, json("PATCH", { status, motivo }));
   },
   async marcarPix(id: string, pagamento: "pago" | "pendente") {
     await chamar(`/api/cardapio/pedidos/${encodeURIComponent(id)}`, json("PATCH", { pagamento }));
