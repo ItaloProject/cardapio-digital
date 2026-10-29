@@ -363,8 +363,9 @@ export function NovoPedido({
           )}
         </div>
 
+        <div className="sticky bottom-0 -mx-5 -mb-5 space-y-3 rounded-b-2xl border-t border-stone-200 bg-white/95 p-5 backdrop-blur">
         <div className="space-y-1 rounded-xl bg-stone-100 p-4 text-sm">
-          {erroPrevia && <p className="font-semibold text-red-600">{erroPrevia}</p>}
+          {erroPrevia &&<p className="font-semibold text-red-600">{erroPrevia}</p>}
           {previa ? (
             <>
               <p className="flex justify-between">
@@ -395,6 +396,7 @@ export function NovoPedido({
             {salvando && <Loader2 className="size-4 animate-spin" />}
             {comanda ? 'Lançar itens' : 'Lançar pedido'}
           </Botao>
+        </div>
         </div>
       </form>
     </div>
