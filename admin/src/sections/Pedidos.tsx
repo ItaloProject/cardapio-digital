@@ -718,7 +718,7 @@ function PedidoCard({
       {(proximo || pixPendente) && (
         <div className="flex gap-2">
           {proximo && (
-            <Botao variante={proximo.status === 'preparo' ? 'primario' : 'padrao'} disabled={ocupado} onClick={() => onMudar(proximo.status)} className="flex-1 whitespace-nowrap">
+            <Botao variante="primario" disabled={ocupado} onClick={() => onMudar(proximo.status)} className="flex-1 whitespace-nowrap">
               {ocupado && <Loader2 className="size-4 animate-spin" />}
               {proximo.rotulo}
             </Botao>

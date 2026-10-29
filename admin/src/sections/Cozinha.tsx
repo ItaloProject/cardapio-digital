@@ -125,7 +125,7 @@ export function Cozinha({ slug }: { slug: string }) {
                 )}
 
                 <Botao
-                  variante={proximo.status === 'pronto' ? 'primario' : 'padrao'}
+                  variante="primario"
                   disabled={trocando === p.id}
                   onClick={() => avancar(p, proximo.status)}
                   className="mt-auto min-h-14 w-full text-lg"
