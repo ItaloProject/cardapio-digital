@@ -6,6 +6,7 @@ import { Stepper } from '@/components/Stepper'
 import { PopButton } from '@/components/spell/pop-button'
 import { useCarrinho } from '@/context/cart'
 import { SLUG, pizzaria } from '@/lib/data'
+import { horariosAgendaveis } from '@/lib/hours'
 import { enviarPedido, guardarNoHistorico, linkPedido, lerHistorico } from '@/lib/pedidos'
 import { linkWhatsApp, montarMensagem, type DadosPedido } from '@/lib/whatsapp'
 import { brl, cn, popVerde } from '@/lib/utils'
@@ -73,6 +74,9 @@ export function CartSheet({ aberto, onFechar }: Props) {
   const [pedidoId, setPedidoId] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const [erroEnvio, setErroEnvio] = useState('')
+  const [agendar, setAgendar] = useState(false)
+  const [quando, setQuando] = useState('')
+  const horariosAgenda = agendar ? horariosAgendaveis(pizzaria.horarios, pizzaria.excecoes) : []
 
   useEffect(() => {
     try {
@@ -104,13 +108,14 @@ export function CartSheet({ aberto, onFechar }: Props) {
   async function enviar() {
     setTentou(true)
     if (temErro || !linhas.length || semAtendimento || enviando) return
+    if (agendar && !quando) return setErroEnvio('Escolha o dia e o horário do agendamento.')
     setErroEnvio('')
     setEnviando(true)
     // A aba é reservada dentro do clique: depois da espera, o celular bloqueia a janela
     const janela = window.open('', '_blank')
     if (janela) janela.opener = null
     const id = crypto.randomUUID()
-    const r = await enviarPedido(id, linhas, dados)
+    const r = await enviarPedido(id, linhas, dados, agendar ? quando : null)
     setEnviando(false)
     if (!r.ok) {
       janela?.close()
@@ -155,7 +160,7 @@ export function CartSheet({ aberto, onFechar }: Props) {
             {erroEnvio && <p className="text-center text-sm font-semibold text-red-500">{erroEnvio}</p>}
             <PopButton size="lg" onClick={enviar} className={cn('h-13 w-full gap-2 text-base font-bold', popVerde)}>
               <Send className="size-5" />
-              {enviando ? 'Enviando…' : `Enviar pedido · ${brl(total)}`}
+              {enviando ? 'Enviando…' : `${agendar ? 'Agendar pedido' : 'Enviar pedido'} · ${brl(total)}`}
             </PopButton>
           </div>
         ) : undefined
@@ -299,6 +304,44 @@ export function CartSheet({ aberto, onFechar }: Props) {
                 </Campo>
               )}
             </div>
+
+            {/* quando: agora ou agendado */}
+            <h3 className="mb-2.5 mt-6 font-display text-lg font-extrabold">Quando?</h3>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { agora: true, rotulo: 'Agora' },
+                { agora: false, rotulo: 'Agendar' },
+              ].map((op) => (
+                <button
+                  key={op.rotulo}
+                  type="button"
+                  aria-pressed={agendar === !op.agora}
+                  onClick={() => {
+                    setAgendar(!op.agora)
+                    setQuando('')
+                  }}
+                  className={cn(
+                    'rounded-xl border-2 px-3 py-2.5 text-sm font-bold transition-colors',
+                    agendar === !op.agora ? 'border-foreground bg-foreground text-background' : 'border-line bg-card hover:border-brand/40',
+                  )}
+                >
+                  {op.rotulo}
+                </button>
+              ))}
+            </div>
+            {agendar && (
+              <>
+                <select value={quando} onChange={(e) => setQuando(e.target.value)} className="mt-2 h-11 w-full rounded-xl border-2 border-line bg-card px-3 text-sm font-bold">
+                  <option value="">Escolher dia e horário…</option>
+                  {horariosAgenda.map((o) => (
+                    <option key={o.valor} value={o.valor}>
+                      {o.rotulo}
+                    </option>
+                  ))}
+                </select>
+                {horariosAgenda.length === 0 && <p className="mt-2 text-sm font-semibold text-red-500">Nenhum horário disponível nos próximos dias.</p>}
+              </>
+            )}
 
             {/* pagamento */}
             <h3 className="mb-2.5 mt-6 font-display text-lg font-extrabold">Pagamento</h3>

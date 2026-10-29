@@ -22,6 +22,7 @@ const MODO: Record<Pedido['modo'], { rotulo: string; icone: typeof Bike }> = {
 
 const FILTROS = [
   { id: 'novos', rotulo: 'Novos', status: ['recebido'] },
+  { id: 'agendados', rotulo: 'Agendados', status: ['recebido'] },
   { id: 'andamento', rotulo: 'Em andamento', status: ['preparo', 'pronto', 'entrega'] },
   { id: 'finalizados', rotulo: 'Finalizados', status: ['concluido', 'cancelado'] },
 ] as const
@@ -343,15 +344,25 @@ export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram }: { slug: str
 
   // "Novos" mostra só os pedidos das últimas 12 horas; os antigos continuam em "Todos"
   const recente = (p: Pedido) => agora - Date.parse(p.criado_em) < 12 * 60 * 60 * 1000
-  const novoRecente = (p: Pedido) => p.status === 'recebido' && recente(p)
+  // Agendado chega à fila 30 minutos antes do horário; até lá fica em "Agendados"
+  const agendadoFuturo = (p: Pedido) => !!p.agendado_para && Date.parse(p.agendado_para) - 30 * 60000 > agora
+  const novoRecente = (p: Pedido) => p.status === 'recebido' && recente(p) && !agendadoFuturo(p)
   const grupo = FILTROS.find((f) => f.id === filtro)?.status
-  const visiveis = filtro === 'novos' ? pedidos.filter(novoRecente) : grupo ? pedidos.filter((p) => (grupo as readonly string[]).includes(p.status)) : pedidos
+  const visiveis =
+    filtro === 'novos'
+      ? pedidos.filter(novoRecente)
+      : filtro === 'agendados'
+        ? pedidos.filter(agendadoFuturo)
+        : grupo
+          ? pedidos.filter((p) => (grupo as readonly string[]).includes(p.status))
+          : pedidos
   const novos = pedidos.filter(novoRecente).length
-  const antigos = pedidos.filter((p) => p.status === 'recebido' && !recente(p)).length
+  const antigos = pedidos.filter((p) => p.status === 'recebido' && !recente(p) && !agendadoFuturo(p)).length
 
   /** Quantidade de pedidos em cada filtro, para o lojista ver de uma vez onde estão as pendências */
   function contarFiltro(id: Filtro) {
-    if (id === 'novos') return pedidos.filter((p) => p.status === 'recebido' && agora - Date.parse(p.criado_em) < 12 * 60 * 60 * 1000).length
+    if (id === 'novos') return pedidos.filter((p) => p.status === 'recebido' && agora - Date.parse(p.criado_em) < 12 * 60 * 60 * 1000 && !agendadoFuturo(p)).length
+    if (id === 'agendados') return pedidos.filter(agendadoFuturo).length
     const grupo = FILTROS.find((f) => f.id === id)?.status
     return grupo ? pedidos.filter((p) => (grupo as readonly string[]).includes(p.status)).length : pedidos.length
   }
@@ -671,6 +682,11 @@ function PedidoCard({
         <div className="min-w-0">
           <p className="font-extrabold leading-tight">
             #{p.numero} <span className="text-xs font-semibold text-stone-500">{horaCurta(p.criado_em)}</span>
+            {p.agendado_para && (
+              <span className="ml-1.5 rounded bg-sky-100 px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-sky-800">
+                Agendado {new Date(p.agendado_para).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}
+              </span>
+            )}
             {p.origem === 'manual' && <span className="ml-1.5 rounded bg-stone-200 px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-stone-700">Lançado no painel</span>}
           </p>
           <p className="flex items-center gap-1 text-xs text-stone-700">

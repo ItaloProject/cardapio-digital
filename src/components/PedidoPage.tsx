@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import { ArrowLeft, Bike, Check, Copy, Loader2, Store, UtensilsCrossed } from 'lucide-react'
 import { pizzaria } from '@/lib/data'
@@ -8,6 +8,24 @@ import muvoLogo from '@/assets/muvo-logo.png'
 import { brl, cn } from '@/lib/utils'
 
 const ICONE_MODO = { entrega: Bike, retirada: Store, mesa: UtensilsCrossed }
+
+/** Texto do aviso que aparece quando o status do pedido muda */
+function textoStatus(p: PedidoPublico): string {
+  switch (p.status) {
+    case 'recebido':
+      return 'Pedido recebido! A pizzaria vai começar o preparo.'
+    case 'preparo':
+      return 'Seu pedido está em preparo.'
+    case 'pronto':
+      return p.modo === 'entrega' ? 'Seu pedido está pronto e aguarda o entregador.' : 'Seu pedido está pronto!'
+    case 'entrega':
+      return 'Saiu para entrega! Chegando em breve.'
+    case 'concluido':
+      return p.modo === 'entrega' ? 'Pedido entregue. Bom apetite!' : p.modo === 'retirada' ? 'Pedido retirado. Bom apetite!' : 'Pedido servido. Bom apetite!'
+    case 'cancelado':
+      return 'Seu pedido foi cancelado.'
+  }
+}
 
 /** Etapas do pedido. A última muda o rótulo conforme o modo de atendimento. */
 function etapasDo(modo: PedidoPublico['modo']) {
@@ -25,6 +43,24 @@ function etapasDo(modo: PedidoPublico['modo']) {
 /** Página do pedido: acompanhamento e pagamento Pix. Abre pelo link ?pedido=<id>. */
 export function PedidoPage({ id }: { id: string }) {
   const [pedido, setPedido] = useState<PedidoPublico | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const statusAnterior = useRef<string | null>(null)
+
+  // Mostra o aviso quando o status muda (não no primeiro carregamento)
+  useEffect(() => {
+    if (!pedido) return
+    const anterior = statusAnterior.current
+    statusAnterior.current = pedido.status
+    if (anterior === null || anterior === pedido.status) return
+    setAviso(textoStatus(pedido))
+    navigator.vibrate?.(200)
+  }, [pedido])
+
+  useEffect(() => {
+    if (!aviso) return
+    const fechar = window.setTimeout(() => setAviso(null), 10000)
+    return () => window.clearTimeout(fechar)
+  }, [aviso])
   const [estado, setEstado] = useState<'carregando' | 'ok' | 'nao-encontrado'>('carregando')
   const [copiado, setCopiado] = useState(false)
   const [informando, setInformando] = useState(false)
@@ -54,7 +90,7 @@ export function PedidoPage({ id }: { id: string }) {
       buscarPedido(id).then((p) => {
         if (ativo && p) setPedido(p)
       })
-    }, 30000)
+    }, 15000)
     return () => {
       ativo = false
       window.clearInterval(timer)
@@ -125,6 +161,14 @@ export function PedidoPage({ id }: { id: string }) {
 
   return (
     <div className="mx-auto min-h-dvh max-w-md px-5 pb-10 pt-6">
+      {aviso && (
+        <div role="status" className="fixed inset-x-4 top-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-brand px-4 py-3 text-sm font-bold text-white shadow-xl">
+          <span>{aviso}</span>
+          <button type="button" aria-label="Fechar aviso" onClick={() => setAviso(null)} className="shrink-0 rounded-lg px-2 py-1 hover:bg-white/15">
+            ×
+          </button>
+        </div>
+      )}
       <a href={voltar} className="inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> Voltar ao cardápio
       </a>

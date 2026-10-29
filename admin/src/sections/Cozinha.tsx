@@ -53,7 +53,8 @@ export function Cozinha({ slug }: { slug: string }) {
   }, [])
 
   const fila = pedidos
-    .filter((p) => FILA_COZINHA.includes(p.status))
+    // Agendado entra na fila da cozinha 30 minutos antes do horário
+    .filter((p) => FILA_COZINHA.includes(p.status) && (!p.agendado_para || Date.parse(p.agendado_para) - 30 * 60000 <= Date.now()))
     .sort((a, b) => Date.parse(a.criado_em) - Date.parse(b.criado_em))
 
   async function avancar(p: Pedido, status: 'preparo' | 'pronto') {

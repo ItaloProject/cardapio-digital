@@ -122,3 +122,35 @@ export function horariosDeHoje(horarios: Horario[], agora = new Date(), excecoes
     .filter((h) => h.dias.includes(dia))
     .map((h) => `${h.abre} às ${h.fecha}`)
 }
+
+/** Horários que o cliente pode agendar: a cada 30 minutos, nos próximos `dias` dias, com a loja aberta e pelo menos 30 min à frente */
+export function horariosAgendaveis(horarios: Horario[], excecoes: Excecao[] = [], agora = new Date(), dias = 7): { valor: string; rotulo: string }[] {
+  const FUSO_BR = 'America/Sao_Paulo'
+  const minimo = agora.getTime() + 30 * 60_000
+  const hoje = Date.parse(`${dataNoFuso(agora)}T00:00:00-03:00`)
+  const opcoes: { valor: string; rotulo: string }[] = []
+
+  for (let d = 0; d < dias; d++) {
+    const inicioDia = hoje + d * 86_400_000
+    const data = new Date(inicioDia + 12 * 3_600_000).toLocaleDateString('en-CA', { timeZone: FUSO_BR })
+    const diaSemana = horarioNoFuso(new Date(inicioDia + 12 * 3_600_000)).dia
+    const excecao = excecoes.find((e) => e.data === data)
+    if (excecao?.fechado) continue
+    const janelas = excecao?.abre && excecao?.fecha ? [{ abre: excecao.abre, fecha: excecao.fecha }] : horarios.filter((h) => h.dias.includes(diaSemana))
+    // Sem horário cadastrado, a loja está sempre aberta: oferece o dia inteiro
+    const faixas = horarios.length === 0 && !excecao ? [{ abre: '00:00', fecha: '24:00' }] : janelas
+
+    for (const f of faixas) {
+      const ini = minutos(f.abre)
+      let fim = minutos(f.fecha)
+      if (fim <= ini) fim += 1440
+      for (let t = ini; t < fim; t += 30) {
+        const instante = inicioDia + t * 60_000
+        if (instante < minimo) continue
+        const rotulo = new Date(instante).toLocaleString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: FUSO_BR })
+        opcoes.push({ valor: new Date(instante).toISOString(), rotulo: rotulo.replace(',', '') })
+      }
+    }
+  }
+  return opcoes.filter((o, i, lista) => lista.findIndex((x) => x.valor === o.valor) === i).sort((a, b) => a.valor.localeCompare(b.valor))
+}

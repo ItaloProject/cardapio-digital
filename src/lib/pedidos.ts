@@ -53,7 +53,7 @@ export type ResultadoEnvio = { ok: true; taxa: number; total: number; centavosPi
  * Envia o pedido ao IBANK, que calcula os preços a partir do cardápio salvo e grava.
  * O navegador manda só as escolhas (item, tamanho, borda, adicionais), nunca o preço.
  */
-export async function enviarPedido(id: string, linhas: LinhaCarrinho[], dados: DadosPedido): Promise<ResultadoEnvio> {
+export async function enviarPedido(id: string, linhas: LinhaCarrinho[], dados: DadosPedido, agendadoPara: string | null = null): Promise<ResultadoEnvio> {
   if (linhas.some((l) => !l.escolha)) {
     return { ok: false, erro: 'Seu carrinho é de uma versão anterior. Remova os itens e adicione de novo.' }
   }
@@ -69,6 +69,7 @@ export async function enviarPedido(id: string, linhas: LinhaCarrinho[], dados: D
         modo: dados.modo,
         cliente: { nome: dados.nome, telefone: dados.telefone, endereco: dados.endereco, referencia: dados.referencia, mesa: dados.mesa },
         escolhas: linhas.map((l) => ({ ...l.escolha!, qtd: l.qtd, obs: l.obs ?? null })),
+        agendadoPara,
         pagamento: dados.pagamento,
         troco: dados.troco,
       }),

@@ -45,6 +45,8 @@ export interface Pedido {
   /** "manual" para pedidos lançados pelo painel; "cardapio" para os feitos pelo cliente */
   origem?: "cardapio" | "manual";
   motivo_cancelamento?: string | null;
+  /** Horário escolhido pelo cliente; vazio = pedido imediato */
+  agendado_para?: string | null;
 }
 
 /** Uma linha do pedido lançado pelo painel. O preço não vai aqui: o servidor calcula a partir do cardápio. */
