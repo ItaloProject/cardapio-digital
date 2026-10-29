@@ -36,14 +36,16 @@ interface TextoProps {
   className?: string
   type?: string
   maxLength?: number
+  autoComplete?: string
 }
 
-export function Texto({ valor, onChange, placeholder, className, type = 'text', maxLength }: TextoProps) {
+export function Texto({ valor, onChange, placeholder, className, type = 'text', maxLength, autoComplete }: TextoProps) {
   return (
     <input
       type={type}
       value={valor}
       maxLength={maxLength}
+      autoComplete={autoComplete}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       className={cn(entrada, className)}

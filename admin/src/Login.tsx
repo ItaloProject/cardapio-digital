@@ -54,10 +54,10 @@ export function Login({ onEntrou }: { onEntrou: (sessao: Sessao) => void }) {
           </Campo>
         )}
         <Campo rotulo={modo === 'garcom' ? 'Login do garçom' : 'Usuário'}>
-          <Texto valor={usuario} onChange={setUsuario} placeholder={modo === 'garcom' ? 'seu.login' : 'seu.usuario'} />
+          <Texto valor={usuario} onChange={setUsuario} placeholder={modo === 'garcom' ? 'seu.login' : 'seu.usuario'} autoComplete="username" />
         </Campo>
         <Campo rotulo="Senha">
-          <Texto valor={senha} onChange={setSenha} type="password" />
+          <Texto valor={senha} onChange={setSenha} type="password" autoComplete="current-password" />
         </Campo>
 
         {erro && <p className="text-sm font-semibold text-red-600">{erro}</p>}
