@@ -693,11 +693,11 @@ function PedidoCard({
           <p className="font-extrabold leading-tight">
             #{p.numero} <span className="text-xs font-semibold text-stone-500">{horaCurta(p.criado_em)}</span>
             {p.agendado_para && (
-              <span className="ml-1.5 rounded bg-sky-100 px-1.5 py-0.5 align-middle text-xs font-bold uppercase tracking-wide text-sky-800">
+              <span className="ml-1.5 whitespace-nowrap rounded bg-sky-100 px-1.5 py-0.5 align-middle text-xs font-bold uppercase tracking-wide text-sky-800">
                 Agendado {new Date(p.agendado_para).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })}
               </span>
             )}
-            {p.origem === 'manual' && <span className="ml-1.5 rounded bg-stone-200 px-1.5 py-0.5 align-middle text-xs font-bold uppercase tracking-wide text-stone-700">Lançado no painel</span>}
+            {p.origem === 'manual' && <span className="ml-1.5 whitespace-nowrap rounded bg-stone-200 px-1.5 py-0.5 align-middle text-xs font-bold uppercase tracking-wide text-stone-700">Lançado no painel</span>}
           </p>
           <p className="flex items-center gap-1 text-xs text-stone-700">
             <Icone className="size-3.5 shrink-0 text-acc" />
