@@ -84,14 +84,14 @@ function NovaPizzaria({ clientes, onFechar, onCriar }: { clientes: ResumoCliente
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={onFechar}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4" onClick={onFechar}>
       <form
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault()
           criar()
         }}
-        className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-2xl"
+        className="my-6 w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-2xl"
       >
         <div className="flex items-start justify-between">
           <div>
@@ -247,22 +247,22 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-40 border-b border-stone-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-[1700px] flex-wrap items-center gap-3 px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <img src={muvoLogo} alt="Muvo" className="size-9 rounded-xl bg-white object-contain p-1 ring-1 ring-stone-200" />
-            <div className="leading-tight">
-              <p className="text-sm font-extrabold">{admin ? 'Painel do Cardápio' : (atual?.nome ?? 'Painel do Cardápio')}</p>
-              <p className="text-xs text-stone-500">{admin ? 'Administração de pizzarias' : 'Painel do Cardápio'}</p>
+        <div className="mx-auto flex max-w-[1700px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <img src={muvoLogo} alt="Muvo" className="size-9 shrink-0 rounded-xl bg-white object-contain p-1 ring-1 ring-stone-200" />
+            <div className="min-w-0 leading-tight">
+              <p className="truncate text-sm font-extrabold">{admin ? 'Painel do Cardápio' : (atual?.nome ?? 'Painel do Cardápio')}</p>
+              <p className="truncate text-xs text-stone-500">{admin ? 'Administração de pizzarias' : 'Painel do Cardápio'}</p>
             </div>
           </div>
 
-          <div className="ml-2 flex items-center gap-2">
-            <span className="size-3 rounded-full" style={{ background: atual?.cor ?? '#ccc' }} />
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none sm:pl-2">
+            <span className="size-3 shrink-0 rounded-full" style={{ background: atual?.cor ?? '#ccc' }} />
             {(admin || clientes.length > 1) && (
             <select
               value={slug ?? ''}
               onChange={(e) => abrir(e.target.value)}
-              className={cn('h-10 max-w-64 rounded-lg border border-stone-300 bg-white px-3 text-sm font-bold outline-none focus:border-acc', garcomSlug && 'hidden')}
+              className={cn('h-10 min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 text-sm font-bold outline-none focus:border-acc sm:max-w-64 sm:flex-none', garcomSlug && 'hidden')}
               aria-label="Pizzaria"
             >
               {clientes.map((c) => (
@@ -274,21 +274,22 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
             </select>
             )}
             {admin && !garcomSlug && (
-              <Botao onClick={() => setNovaAberta(true)}>
-                <Plus className="size-4" /> Nova pizzaria
+              <Botao onClick={() => setNovaAberta(true)} aria-label="Nova pizzaria" title="Nova pizzaria" className="shrink-0 px-3 sm:px-4">
+                <Plus className="size-4" />
+                <span className="hidden sm:inline">Nova pizzaria</span>
               </Botao>
             )}
           </div>
 
-          <div className="ml-auto flex items-center gap-3 text-sm font-semibold text-stone-500">
+          <div className="ml-auto flex items-center gap-2 text-sm font-semibold text-stone-500 sm:gap-3">
             {aba !== 'pedidos' && estado === 'salvo' && (
               <span className="flex items-center gap-1.5 text-green-700">
-                <Check className="size-4" /> Salvo
+                <Check className="size-4" /> <span className="hidden sm:inline">Salvo</span>
               </span>
             )}
             {aba !== 'pedidos' && (estado === 'pendente' || estado === 'salvando') && (
               <span className="flex items-center gap-1.5">
-                <Loader2 className="size-4 animate-spin" /> Salvando…
+                <Loader2 className="size-4 animate-spin" /> <span className="hidden sm:inline">Salvando…</span>
               </span>
             )}
             {aba !== 'pedidos' && estado === 'erro' && <span className="text-red-600">Erro ao salvar</span>}
@@ -296,7 +297,7 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
               <Eye className="size-4" /> Prévia
             </Botao>
             <span className="hidden text-xs text-stone-400 md:inline">{usuario}</span>
-            <button type="button" onClick={onSair} aria-label="Sair" title="Sair" className="grid size-9 place-items-center rounded-lg text-stone-500 hover:bg-stone-200/70">
+            <button type="button" onClick={onSair} aria-label="Sair" title="Sair" className="grid size-9 shrink-0 place-items-center rounded-lg text-stone-500 hover:bg-stone-200/70">
               <LogOut className="size-4" />
             </button>
           </div>
@@ -304,14 +305,14 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
       </header>
 
       <div className={cn('mx-auto grid max-w-[1700px] gap-6 px-4 pb-40 pt-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:pb-6', aba === 'pedidos' && !telegramAberta ? 'xl:grid-cols-[13rem_minmax(0,1fr)]' : 'xl:grid-cols-[13rem_minmax(0,1fr)_26rem]')}>
-        <nav className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around gap-1 border-t border-stone-200 bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur lg:sticky lg:top-24 lg:h-fit lg:flex-col lg:justify-start lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+        <nav className="no-scrollbar fixed inset-x-0 bottom-0 z-40 flex items-stretch gap-1 overflow-x-auto border-t border-stone-200 bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur lg:sticky lg:top-24 lg:h-fit lg:flex-col lg:justify-start lg:gap-1 lg:overflow-visible lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
           {abasVisiveis.map(({ id, rotulo, icone: Icone }) => (
             <button
               key={id}
               type="button"
               onClick={() => setAba(id)}
               className={cn(
-                'flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-1.5 py-1 text-[11px] font-bold transition lg:flex-row lg:gap-2.5 lg:px-3.5 lg:py-2.5 lg:text-left lg:text-sm',
+                'flex w-[4.75rem] shrink-0 flex-col items-center gap-0.5 rounded-xl px-1.5 py-1 text-[11px] font-bold transition lg:w-auto lg:flex-row lg:gap-2.5 lg:px-3.5 lg:py-2.5 lg:text-left lg:text-sm',
                 aba === id ? 'text-acc lg:bg-acc lg:text-white lg:shadow-sm' : 'text-stone-500 hover:text-stone-800 lg:text-stone-700 lg:hover:bg-stone-200/70',
               )}
             >
