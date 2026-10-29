@@ -118,7 +118,7 @@ export function Botao({
       type="button"
       {...props}
       className={cn(
-        'inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-bold transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-bold transition outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-[#c2410c] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50',
         variante === 'primario' && 'bg-acc text-white hover:bg-acc-dark',
         variante === 'padrao' && 'border border-stone-300 bg-white hover:bg-stone-50',
         variante === 'perigo' && 'border border-red-200 bg-white text-red-600 hover:bg-red-50',
@@ -136,7 +136,7 @@ export function BotaoIcone({ rotulo, className, ...props }: ButtonHTMLAttributes
       aria-label={rotulo}
       title={rotulo}
       {...props}
-      className={cn('grid size-8 shrink-0 place-items-center rounded-lg text-stone-500 transition hover:bg-stone-200/70 hover:text-stone-900 disabled:opacity-30', className)}
+      className={cn('grid size-8 shrink-0 place-items-center rounded-lg text-stone-500 outline-none transition hover:bg-stone-200/70 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-[#c2410c] disabled:opacity-30', className)}
     />
   )
 }
