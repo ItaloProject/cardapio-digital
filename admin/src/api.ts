@@ -76,6 +76,12 @@ export interface PrevisaPedidoManual {
   total: number;
 }
 
+export interface MembroEquipe {
+  email: string;
+  papel: "dono" | "garcom";
+  bloqueado: boolean;
+}
+
 export interface Comanda {
   id: string;
   mesa: string;
@@ -217,6 +223,17 @@ export const api = {
   },
   async marcarPix(id: string, pagamento: "pago" | "pendente") {
     await chamar(`/api/cardapio/pedidos/${encodeURIComponent(id)}`, json("PATCH", { pagamento }));
+  },
+
+  // ---- equipe da pizzaria ----
+  async equipe(slug: string): Promise<{ voce: "admin" | "dono" | "garcom"; membros: MembroEquipe[] }> {
+    return chamar<{ voce: "admin" | "dono" | "garcom"; membros: MembroEquipe[] }>(`/api/cardapio/equipe?slug=${encodeURIComponent(slug)}`);
+  },
+  async adicionarMembro(slug: string, email: string, papel: "garcom" | "dono") {
+    await chamar("/api/cardapio/equipe", json("POST", { slug, email, papel }));
+  },
+  async removerMembro(slug: string, email: string) {
+    await chamar("/api/cardapio/equipe", json("DELETE", { slug, email }));
   },
 
   // ---- comandas de mesa (garçom) ----

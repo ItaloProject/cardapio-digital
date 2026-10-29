@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bike, ChefHat, Check, ClipboardList, Clock, FileText, Eye, LogOut, Loader2, Plus, Rocket, Store, Truck, UtensilsCrossed, X } from 'lucide-react'
+import { Bike, ChefHat, Check, ClipboardList, Clock, FileText, Eye, LogOut, Loader2, Plus, Rocket, Store, Truck, UtensilsCrossed, Users, X } from 'lucide-react'
 import { api, lerSessao, type Dados, type ResumoCliente, type Sessao } from './api'
 import { Login } from './Login'
 import muvoLogo from '@/assets/muvo-logo.png'
@@ -8,6 +8,7 @@ import { Atendimento } from './sections/Atendimento'
 import { CardapioEditor } from './sections/Cardapio'
 import { Cozinha } from './sections/Cozinha'
 import { Mesas } from './sections/Mesas'
+import { Equipe } from './sections/Equipe'
 import { Entregadores } from './sections/Entregadores'
 import { Horarios } from './sections/Horarios'
 import { Loja } from './sections/Loja'
@@ -18,12 +19,13 @@ import { DatasEspeciais } from './sections/DatasEspeciais'
 import { PreviaTelegram } from './sections/PreviaTelegram'
 import { Botao, Campo, cn, entrada, slugify } from './ui'
 
-type Aba = 'loja' | 'pedidos' | 'mesas' | 'cozinha' | 'entregadores' | 'relatorio' | 'horarios' | 'atendimento' | 'cardapio' | 'publicar'
+type Aba = 'loja' | 'pedidos' | 'mesas' | 'equipe' | 'cozinha' | 'entregadores' | 'relatorio' | 'horarios' | 'atendimento' | 'cardapio' | 'publicar'
 
 const ABAS: { id: Aba; rotulo: string; icone: typeof Store }[] = [
   { id: 'loja', rotulo: 'Loja', icone: Store },
   { id: 'pedidos', rotulo: 'Pedidos', icone: ClipboardList },
   { id: 'mesas', rotulo: 'Mesas', icone: UtensilsCrossed },
+  { id: 'equipe', rotulo: 'Equipe', icone: Users },
   { id: 'cozinha', rotulo: 'Cozinha', icone: ChefHat },
   { id: 'entregadores', rotulo: 'Entregadores', icone: Bike },
   { id: 'relatorio', rotulo: 'Relatório', icone: FileText },
@@ -34,7 +36,7 @@ const ABAS: { id: Aba; rotulo: string; icone: typeof Store }[] = [
 ]
 
 /** Abas do dono da pizzaria: a operação do dia vem primeiro */
-const ABAS_DONO: Aba[] = ['pedidos', 'mesas', 'relatorio', 'cardapio', 'atendimento', 'horarios', 'loja']
+const ABAS_DONO: Aba[] = ['pedidos', 'mesas', 'equipe', 'relatorio', 'cardapio', 'atendimento', 'horarios', 'loja']
 
 type Estado = 'salvo' | 'pendente' | 'salvando' | 'erro'
 
@@ -332,6 +334,7 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
               )}
               {aba === 'entregadores' && slug && <Entregadores slug={slug} />}
               {aba === 'cozinha' && slug && <Cozinha slug={slug} />}
+              {aba === 'equipe' && slug && <Equipe slug={slug} />}
               {aba === 'mesas' && slug && <Mesas slug={slug} cardapio={dados.cardapio} pizzaria={dados.pizzaria} />}
               {aba === 'horarios' && (
                 <div className="space-y-6">
