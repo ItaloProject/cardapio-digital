@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Bike, ChefHat, Check, ClipboardList, Clock, FileText, Eye, LogOut, Loader2, Plus, Rocket, Store, Truck, UtensilsCrossed, Users, X } from 'lucide-react'
 import { api, lerSessao, type Dados, type ResumoCliente, type Sessao } from './api'
 import { Login } from './Login'
@@ -42,6 +42,32 @@ const ABAS_SEM_PREVIA: Aba[] = ['mesas', 'cozinha', 'equipe']
 const ABAS_DONO: Aba[] = ['pedidos', 'mesas', 'equipe', 'relatorio', 'cardapio', 'atendimento', 'horarios', 'loja']
 
 type Estado = 'salvo' | 'pendente' | 'salvando' | 'erro'
+
+/** Erro numa seção mostra a mensagem e não apaga o painel inteiro */
+class LimiteErro extends Component<{ chave: string; children: ReactNode }, { erro: string | null }> {
+  state = { erro: null as string | null }
+
+  static getDerivedStateFromError(e: Error) {
+    return { erro: e.message || 'Erro inesperado' }
+  }
+
+  componentDidUpdate(anterior: { chave: string }) {
+    if (anterior.chave !== this.props.chave && this.state.erro) this.setState({ erro: null })
+  }
+
+  render() {
+    if (!this.state.erro) return this.props.children
+    return (
+      <div className="flex flex-col items-start gap-3 rounded-xl bg-red-50 p-4">
+        <p className="font-semibold text-red-700">Não foi possível mostrar esta tela.</p>
+        <p className="break-words text-sm text-red-600">{this.state.erro}</p>
+        <Botao variante="padrao" onClick={() => this.setState({ erro: null })}>
+          Tentar de novo
+        </Botao>
+      </div>
+    )
+  }
+}
 
 function lembrar(chave: string, valor?: string) {
   try {
@@ -341,7 +367,7 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
             </div>
           )}
           {dados && slug && (
-            <>
+            <LimiteErro chave={aba}>
               {aba !== 'pedidos' && <h1 className="mb-5 text-2xl font-extrabold">{ABAS.find((a) => a.id === aba)?.rotulo}</h1>}
               {aba === 'loja' && <Loja slug={slug} pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
               {aba === 'relatorio' && slug && <Relatorio slug={slug} nome={dados?.pizzaria.nome ?? ''} />}
@@ -361,7 +387,7 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
               {aba === 'atendimento' && slug && <Atendimento slug={slug} pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
               {aba === 'cardapio' && <CardapioEditor slug={slug} cardapio={dados.cardapio} onChange={(cardapio) => alterar({ ...dados, cardapio })} />}
               {aba === 'publicar' && <Publicar slug={slug} />}
-            </>
+            </LimiteErro>
           )}
         </main>
 

@@ -33,7 +33,8 @@ type Filtro = (typeof FILTROS)[number]['id']
 
 const minutosDesde = (iso: string, agora: number) => Math.max(0, Math.floor((agora - Date.parse(iso)) / 60000))
 const formatarTempo = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`)
-const soNumeros = (t: string) => t.replace(/\D/g, '')
+/** Pedido de mesa chega sem telefone (null): sem número, devolve vazio */
+const soNumeros = (t: string | null | undefined) => (t ?? '').replace(/\D/g, '')
 
 interface Casamento {
   pedido: Pedido
@@ -654,7 +655,7 @@ function PedidoCard({
 }) {
   const modo = MODO[p.modo]
   const Icone = modo.icone
-  const status = STATUS[p.status]
+  const status = STATUS[p.status] ?? { rotulo: p.status, classe: 'bg-stone-200 text-stone-600' }
   const aberto = ABERTOS.includes(p.status)
   const minutos = minutosDesde(p.criado_em, agora)
   const atrasado = aberto && minutos > PRAZO_MINUTOS[p.modo]
@@ -710,7 +711,7 @@ function PedidoCard({
             Pix <strong className="tabular-nums">{moeda(valorPix)}</strong>{' '}
             <span className="text-xs text-stone-500">(+{moeda((p.centavos_pix ?? 0) / 100)} identificação)</span>
           </span>
-          <span className="text-xs font-bold uppercase tracking-wide">{PIX[p.pagamento_status].rotulo}</span>
+          <span className="text-xs font-bold uppercase tracking-wide">{PIX[p.pagamento_status]?.rotulo ?? p.pagamento_status}</span>
         </div>
       )}
 
