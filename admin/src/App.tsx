@@ -37,7 +37,7 @@ const ABAS: { id: Aba; rotulo: string; icone: typeof Store }[] = [
 
 /** Abas do dono da pizzaria: a operação do dia vem primeiro */
 /** Abas de operação: a prévia do cardápio não ajuda nelas, então a coluna some */
-const ABAS_SEM_PREVIA: Aba[] = ['mesas', 'cozinha', 'equipe']
+const ABAS_SEM_PREVIA: Aba[] = ['mesas', 'cozinha', 'equipe', 'entregadores', 'relatorio']
 
 const ABAS_DONO: Aba[] = ['pedidos', 'mesas', 'equipe', 'relatorio', 'cardapio', 'atendimento', 'horarios', 'loja']
 
@@ -278,7 +278,7 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
             <img src={muvoLogo} alt="Muvo" className="size-9 shrink-0 rounded-xl bg-white object-contain p-1 ring-1 ring-stone-200" />
             <div className="min-w-0 leading-tight">
               <p className="truncate text-sm font-extrabold">{admin ? 'Painel do Cardápio' : (atual?.nome ?? 'Painel do Cardápio')}</p>
-              <p className="truncate text-xs text-stone-500">{admin ? 'Administração de pizzarias' : 'Painel do Cardápio'}</p>
+              <p className="hidden truncate text-xs text-stone-500 sm:block">{admin ? 'Administração de pizzarias' : 'Painel do Cardápio'}</p>
             </div>
           </div>
 
@@ -319,8 +319,8 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
               </span>
             )}
             {!garcomSlug && aba !== 'pedidos' && estado === 'erro' && <span className="text-red-600">Erro ao salvar</span>}
-            {!garcomSlug && (
-              <Botao className={cn('xl:hidden', aba === 'pedidos' && 'hidden')} onClick={() => setPreviaMovel(true)}>
+            {!garcomSlug && !ABAS_SEM_PREVIA.includes(aba) && aba !== 'pedidos' && (
+              <Botao className="xl:hidden" onClick={() => setPreviaMovel(true)}>
                 <Eye className="size-4" /> Prévia
               </Botao>
             )}

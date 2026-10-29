@@ -17,7 +17,7 @@ export function slugify(texto: string) {
 }
 
 export const entrada =
-  'h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm outline-none transition placeholder:text-stone-400 focus:border-acc focus:ring-4 focus:ring-acc-soft'
+  'h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm outline-none transition placeholder:text-stone-500 focus:border-acc focus:ring-4 focus:ring-acc-soft'
 
 export function Campo({ rotulo, dica, children, className }: { rotulo: string; dica?: string; children: ReactNode; className?: string }) {
   return (

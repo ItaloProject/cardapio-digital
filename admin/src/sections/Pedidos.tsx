@@ -836,13 +836,13 @@ function PedidoCard({
                 Desfazer Pix
               </button>
             )}
-            {cancelar && (
-              <button type="button" disabled={ocupado} onClick={() => setCancelando(true)} className="font-bold text-red-600 hover:underline">
-                Cancelar
-              </button>
-            )}
           </div>
         </div>
+        {cancelar && (
+          <Botao variante="perigo" disabled={ocupado} onClick={() => setCancelando(true)} className="mt-3 w-full">
+            Cancelar pedido
+          </Botao>
+        )}
       </div>
     </Cartao>
   )
