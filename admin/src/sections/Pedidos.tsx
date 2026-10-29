@@ -841,9 +841,9 @@ function PedidoCard({
               Imprimir
             </button>
             {p.pagamento === 'Pix' && p.pagamento_status === 'pago' && (
-              <button type="button" disabled={ocupado} onClick={() => onPix(false)} className="font-bold text-stone-500 hover:underline">
+              <Botao variante="padrao" disabled={ocupado} onClick={() => onPix(false)} className="h-9 px-3 text-xs">
                 Desfazer Pix
-              </button>
+              </Botao>
             )}
           </div>
         </div>
