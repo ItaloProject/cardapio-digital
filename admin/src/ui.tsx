@@ -145,7 +145,7 @@ export function Cartao({ titulo, descricao, acao, children, className, compacto 
   return (
     <section className={cn('rounded-2xl border border-stone-200 bg-white shadow-sm', compacto ? 'p-3' : 'p-5', className)}>
       {(titulo || acao) && (
-        <header className="mb-4 flex items-start justify-between gap-3">
+        <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             {titulo && <h3 className="text-base font-extrabold">{titulo}</h3>}
             {descricao && <p className="text-sm text-stone-500">{descricao}</p>}

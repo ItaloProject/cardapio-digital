@@ -104,21 +104,21 @@ export function Relatorio({ slug, nome }: { slug: string; nome: string }) {
               <p className="py-6 text-center text-sm text-stone-500">Nenhum Pix confirmado neste mês.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
+                <table className="w-full min-w-[30rem] text-left text-sm">
                   <thead className="text-xs uppercase tracking-wide text-stone-500">
                     <tr className="border-b border-stone-200">
-                      <th className="py-2 pr-3">Pedido</th>
-                      <th className="py-2 pr-3">Pago em</th>
-                      <th className="py-2 pr-3 text-right">Pedido</th>
-                      <th className="py-2 pr-3 text-right">Centavos</th>
-                      <th className="py-2 text-right">Recebido</th>
+                      <th className="whitespace-nowrap py-2 pr-3">Pedido</th>
+                      <th className="whitespace-nowrap py-2 pr-3">Pago em</th>
+                      <th className="whitespace-nowrap py-2 pr-3 text-right">Total</th>
+                      <th className="whitespace-nowrap py-2 pr-3 text-right">Centavos</th>
+                      <th className="whitespace-nowrap py-2 text-right">Recebido</th>
                     </tr>
                   </thead>
                   <tbody>
                     {dados.pedidos.map((p) => (
                       <tr key={p.numero} className="border-b border-stone-100">
-                        <td className="py-2 pr-3 font-bold">#{p.numero}</td>
-                        <td className="py-2 pr-3">{dataHora(p.pago_em)}</td>
+                        <td className="whitespace-nowrap py-2 pr-3 font-bold">#{p.numero}</td>
+                        <td className="whitespace-nowrap py-2 pr-3">{dataHora(p.pago_em)}</td>
                         <td className="py-2 pr-3 text-right tabular-nums">{moeda(p.total)}</td>
                         <td className="py-2 pr-3 text-right tabular-nums">{moeda(p.centavos)}</td>
                         <td className="py-2 text-right font-semibold tabular-nums">{moeda(p.valor_pix)}</td>
