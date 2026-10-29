@@ -190,6 +190,31 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
   const [novaAberta, setNovaAberta] = useState(false)
   const [erro, setErro] = useState('')
 
+  // Barra de abas no celular rola na horizontal: mostra o degradê quando há mais abas à direita
+  // e leva a aba ativa para a vista
+  const navRef = useRef<HTMLElement>(null)
+  const [maisAbas, setMaisAbas] = useState(false)
+  useEffect(() => {
+    const nav = navRef.current
+    if (!nav) return
+    const medir = () => setMaisAbas(nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 12)
+    medir()
+    nav.addEventListener('scroll', medir, { passive: true })
+    window.addEventListener('resize', medir)
+    return () => {
+      nav.removeEventListener('scroll', medir)
+      window.removeEventListener('resize', medir)
+    }
+  }, [abasVisiveis.length])
+  useEffect(() => {
+    const nav = navRef.current
+    if (!nav) return
+    nav.querySelector('[aria-current="page"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+    // Mede de novo depois que a rolagem assenta, para o degradê refletir a posição final
+    const quadro = requestAnimationFrame(() => setMaisAbas(nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 12))
+    return () => cancelAnimationFrame(quadro)
+  }, [aba])
+
   const sujo = useRef(false)
   const timer = useRef<number>(0)
   const dadosRef = useRef<Dados | null>(null)
@@ -333,7 +358,7 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
       </header>
 
       <div className={cn('mx-auto grid max-w-[1700px] gap-6 px-4 pb-40 pt-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:pb-6', aba === 'pedidos' && !telegramAberta ? 'xl:grid-cols-[13rem_minmax(0,1fr)]' : 'xl:grid-cols-[13rem_minmax(0,1fr)_26rem]')}>
-        <nav className="no-scrollbar fixed inset-x-0 bottom-0 z-40 flex items-stretch gap-1 overflow-x-auto border-t border-stone-200 bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur lg:sticky lg:top-24 lg:h-fit lg:flex-col lg:justify-start lg:gap-1 lg:overflow-visible lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+        <nav ref={navRef} className="no-scrollbar fixed inset-x-0 bottom-0 z-40 flex scroll-pr-12 items-stretch gap-1 overflow-x-auto border-t border-stone-200 bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur lg:sticky lg:top-24 lg:h-fit lg:flex-col lg:justify-start lg:gap-1 lg:overflow-visible lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
           {abasVisiveis.map(({ id, rotulo, icone: Icone }) => (
             <button
               key={id}
@@ -343,12 +368,14 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
                 'flex w-[4.75rem] shrink-0 flex-col items-center gap-0.5 rounded-xl px-1.5 py-1 text-[11px] font-bold transition lg:w-auto lg:flex-row lg:gap-2.5 lg:px-3.5 lg:py-2.5 lg:text-left lg:text-sm',
                 aba === id ? 'text-acc lg:bg-acc lg:text-white lg:shadow-sm' : 'text-stone-500 hover:text-stone-800 lg:text-stone-700 lg:hover:bg-stone-200/70',
               )}
+              aria-current={aba === id ? 'page' : undefined}
             >
               <Icone className="size-5 shrink-0 lg:size-[18px]" />
               <span className="max-w-full truncate">{rotulo}</span>
             </button>
           ))}
         </nav>
+        {maisAbas && <div aria-hidden className="pointer-events-none fixed bottom-0 right-0 z-40 h-[4.25rem] w-12 bg-linear-to-l from-white to-transparent lg:hidden" />}
 
         <main className="min-w-0 pb-24">
           {erro && (
