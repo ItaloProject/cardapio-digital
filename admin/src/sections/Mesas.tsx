@@ -213,10 +213,10 @@ export function Mesas({ slug, cardapio, pizzaria }: { slug: string; cardapio: Ca
         ) : comandas.length === 0 ? (
           <p className="text-sm text-stone-500">Nenhuma mesa aberta.</p>
         ) : (
-          <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200">
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {comandas.map((c) => (
-              <li key={c.id}>
-                <button type="button" onClick={() => selecionar(c)} className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left text-sm hover:bg-stone-50">
+              <li key={c.id} className="overflow-hidden rounded-xl border border-stone-200">
+                <button type="button" onClick={() => selecionar(c)} className="flex min-h-14 w-full items-center justify-between gap-3 px-3 py-3 text-left text-sm hover:bg-stone-50">
                   <span>
                     <span className="line-clamp-2 block font-extrabold">Mesa {c.mesa}</span>
                     <span className="text-xs text-stone-500">

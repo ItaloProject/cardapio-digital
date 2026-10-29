@@ -294,6 +294,8 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
   }, [])
 
   const atual = clientes.find((c) => c.slug === slug)
+  // A coluna da prévia só existe quando a prévia aparece; senão a área principal fica espremida
+  const comPrevia = !garcomSlug && !ABAS_SEM_PREVIA.includes(aba) && (aba !== 'pedidos' || telegramAberta)
 
   return (
     <div className="min-h-dvh">
@@ -357,7 +359,7 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
         </div>
       </header>
 
-      <div className={cn('mx-auto grid max-w-[1700px] gap-6 px-4 pb-40 pt-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:pb-6', aba === 'pedidos' && !telegramAberta ? 'xl:grid-cols-[13rem_minmax(0,1fr)]' : 'xl:grid-cols-[13rem_minmax(0,1fr)_26rem]')}>
+      <div className={cn('mx-auto grid max-w-[1700px] gap-6 px-4 pb-40 pt-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:pb-6', comPrevia ? 'xl:grid-cols-[13rem_minmax(0,1fr)_26rem]' : 'xl:grid-cols-[13rem_minmax(0,1fr)]')}>
         <nav ref={navRef} className="no-scrollbar fixed inset-x-0 bottom-0 z-40 flex scroll-pr-12 items-stretch gap-1 overflow-x-auto border-t border-stone-200 bg-white/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] backdrop-blur lg:sticky lg:top-24 lg:h-fit lg:flex-col lg:justify-start lg:gap-1 lg:overflow-visible lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
           {abasVisiveis.map(({ id, rotulo, icone: Icone }) => (
             <button
@@ -418,7 +420,7 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
           )}
         </main>
 
-        {!garcomSlug && !ABAS_SEM_PREVIA.includes(aba) && (aba !== 'pedidos' || telegramAberta) && (
+        {comPrevia && (
           <aside className="hidden xl:block">
             <div className="sticky top-24 h-[calc(100dvh-8rem)]">
               {aba === 'pedidos' && slug ? (
