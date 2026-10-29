@@ -4,19 +4,26 @@ import { api, type Sessao } from './api'
 import { Botao, Campo, Texto } from './ui'
 import muvoLogo from '@/assets/muvo-logo.png'
 
-/** Entrada com o mesmo usuário e senha do Muvo. */
+/** Entrada do dono e do admin (usuário do Muvo) ou do garçom (código da pizzaria, login e senha dele). */
 export function Login({ onEntrou }: { onEntrou: (sessao: Sessao) => void }) {
+  const [modo, setModo] = useState<'muvo' | 'garcom'>('muvo')
   const [usuario, setUsuario] = useState('')
   const [senha, setSenha] = useState('')
+  const [codigo, setCodigo] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
 
   async function entrar() {
     setErro('')
-    if (!usuario.trim() || !senha) return setErro('Digite usuário e senha.')
     setOcupado(true)
     try {
-      onEntrou(await api.entrar(usuario.trim(), senha))
+      if (modo === 'garcom') {
+        if (!codigo.trim() || !usuario.trim() || !senha) throw new Error('Digite o código da pizzaria, seu login e sua senha.')
+        onEntrou(await api.entrarGarcom(codigo.trim().toLowerCase(), usuario.trim(), senha))
+      } else {
+        if (!usuario.trim() || !senha) throw new Error('Digite usuário e senha.')
+        onEntrou(await api.entrar(usuario.trim(), senha))
+      }
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível entrar')
     } finally {
@@ -37,12 +44,17 @@ export function Login({ onEntrou }: { onEntrou: (sessao: Sessao) => void }) {
           <img src={muvoLogo} alt="Muvo" className="size-11 rounded-xl bg-white object-contain p-1 ring-1 ring-stone-200" />
           <div>
             <p className="font-extrabold">Painel do Cardápio</p>
-            <p className="text-sm text-stone-500">Entre com o seu usuário do Muvo</p>
+            <p className="text-sm text-stone-500">{modo === 'garcom' ? 'Entrada do garçom' : 'Entre com o seu usuário do Muvo'}</p>
           </div>
         </div>
 
-        <Campo rotulo="Usuário">
-          <Texto valor={usuario} onChange={setUsuario} placeholder="seu.usuario" />
+        {modo === 'garcom' && (
+          <Campo rotulo="Código da pizzaria" dica="Ex.: exemplo">
+            <Texto valor={codigo} onChange={setCodigo} placeholder="codigo-da-pizzaria" />
+          </Campo>
+        )}
+        <Campo rotulo={modo === 'garcom' ? 'Login do garçom' : 'Usuário'}>
+          <Texto valor={usuario} onChange={setUsuario} placeholder={modo === 'garcom' ? 'seu.login' : 'seu.usuario'} />
         </Campo>
         <Campo rotulo="Senha">
           <Texto valor={senha} onChange={setSenha} type="password" />
@@ -54,6 +66,17 @@ export function Login({ onEntrou }: { onEntrou: (sessao: Sessao) => void }) {
           {ocupado ? <Loader2 className="size-4 animate-spin" /> : <LogIn className="size-4" />}
           Entrar
         </Botao>
+
+        <button
+          type="button"
+          onClick={() => {
+            setErro('')
+            setModo(modo === 'garcom' ? 'muvo' : 'garcom')
+          }}
+          className="w-full text-center text-sm font-bold text-stone-500 hover:text-stone-900"
+        >
+          {modo === 'garcom' ? 'Sou dono ou admin: entrar com o Muvo' : 'Sou garçom: entrar com o código da pizzaria'}
+        </button>
       </form>
     </div>
   )

@@ -12,6 +12,9 @@ export interface Sessao {
   token: string
   name: string
   isAdmin: boolean
+  /** Garçom entra só numa pizzaria, pelo código dela */
+  papel?: 'garcom'
+  slug?: string
 }
 
 export interface ResumoCliente {
@@ -74,6 +77,13 @@ export interface PrevisaPedidoManual {
   subtotal: number;
   taxa: number;
   total: number;
+}
+
+export interface GarcomPizzaria {
+  id: string;
+  nome: string;
+  login: string;
+  ativo: boolean;
 }
 
 export interface MembroEquipe {
@@ -192,6 +202,18 @@ export const api = {
     gravarSessao(sessao)
     return sessao
   },
+  async entrarGarcom(slug: string, login: string, senha: string): Promise<Sessao> {
+    const r = await fetch(`${MUVO_API}/api/cardapio/garcom/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug, login, senha }),
+    })
+    const corpo = (await r.json().catch(() => ({}))) as { token?: string; nome?: string; slug?: string; error?: string }
+    if (!r.ok || !corpo.token) throw new Error(corpo.error ?? 'Não foi possível entrar')
+    const sessao: Sessao = { token: corpo.token, name: corpo.nome ?? login, isAdmin: false, papel: 'garcom', slug: corpo.slug ?? slug }
+    gravarSessao(sessao)
+    return sessao
+  },
   sair() {
     gravarSessao(null)
   },
@@ -223,6 +245,18 @@ export const api = {
   },
   async marcarPix(id: string, pagamento: "pago" | "pendente") {
     await chamar(`/api/cardapio/pedidos/${encodeURIComponent(id)}`, json("PATCH", { pagamento }));
+  },
+
+  // ---- garçons da pizzaria (login próprio) ----
+  async garcons(slug: string): Promise<GarcomPizzaria[]> {
+    const r = await chamar<{ garcons: GarcomPizzaria[] }>(`/api/cardapio/garcons?slug=${encodeURIComponent(slug)}`);
+    return r.garcons;
+  },
+  async criarGarcom(slug: string, dados: { nome: string; login: string; senha: string }) {
+    await chamar('/api/cardapio/garcons', json('POST', { slug, ...dados }));
+  },
+  async atualizarGarcom(slug: string, id: string, dados: { ativo?: boolean; senha?: string }) {
+    await chamar('/api/cardapio/garcons', json('PATCH', { slug, id, ...dados }));
   },
 
   // ---- equipe da pizzaria ----

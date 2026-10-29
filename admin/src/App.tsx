@@ -137,16 +137,17 @@ function NovaPizzaria({ clientes, onFechar, onCriar }: { clientes: ResumoCliente
   )
 }
 
-function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; onSair: () => void }) {
+function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin: boolean; garcomSlug?: string; onSair: () => void }) {
   const [clientes, setClientes] = useState<ResumoCliente[]>([])
   const [slug, setSlug] = useState<string | null>(null)
   const [dados, setDados] = useState<Dados | null>(null)
-  const abasVisiveis = admin ? ABAS : ABAS_DONO.map((id) => ABAS.find((a) => a.id === id)!)
+  // Garçom vê só Mesas, na pizzaria dele
+  const abasVisiveis = garcomSlug ? ABAS.filter((a) => a.id === 'mesas') : admin ? ABAS : ABAS_DONO.map((id) => ABAS.find((a) => a.id === id)!)
   // Lembra a última aba aberta; se ela não estiver disponível para este usuário, abre a padrão
   const [aba, setAba] = useState<Aba>(() => {
     const salva = lembrar('painel:aba') as Aba | null
     if (salva && abasVisiveis.some((a) => a.id === salva)) return salva
-    return admin ? 'loja' : 'pedidos'
+    return garcomSlug ? 'mesas' : admin ? 'loja' : 'pedidos'
   })
 
   useEffect(() => {
@@ -258,7 +259,7 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
             <select
               value={slug ?? ''}
               onChange={(e) => abrir(e.target.value)}
-              className="h-10 max-w-64 rounded-lg border border-stone-300 bg-white px-3 text-sm font-bold outline-none focus:border-acc"
+              className={cn('h-10 max-w-64 rounded-lg border border-stone-300 bg-white px-3 text-sm font-bold outline-none focus:border-acc', garcomSlug && 'hidden')}
               aria-label="Pizzaria"
             >
               {clientes.map((c) => (
@@ -269,7 +270,7 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
               ))}
             </select>
             )}
-            {admin && (
+            {admin && !garcomSlug && (
               <Botao onClick={() => setNovaAberta(true)}>
                 <Plus className="size-4" /> Nova pizzaria
               </Botao>
@@ -349,7 +350,7 @@ function Painel({ usuario, admin, onSair }: { usuario: string; admin: boolean; o
           )}
         </main>
 
-        {(aba !== 'pedidos' || telegramAberta) && (
+        {!garcomSlug && (aba !== 'pedidos' || telegramAberta) && (
           <aside className="hidden xl:block">
             <div className="sticky top-24 h-[calc(100dvh-8rem)]">
               {aba === 'pedidos' && slug ? (
@@ -404,6 +405,7 @@ export default function App() {
     <Painel
       usuario={sessao.name}
       admin={sessao.isAdmin}
+      garcomSlug={sessao.papel === 'garcom' ? sessao.slug : undefined}
       onSair={() => {
         api.sair()
         setSessao(null)

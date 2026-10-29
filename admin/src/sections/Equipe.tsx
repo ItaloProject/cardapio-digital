@@ -1,65 +1,69 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Loader2, Plus, Trash2 } from 'lucide-react'
-import { api, type MembroEquipe } from '../api'
-import { Botao, Campo, Cartao, Texto, entrada } from '../ui'
+import { Loader2, Plus } from 'lucide-react'
+import { api, type GarcomPizzaria } from '../api'
+import { Botao, Campo, Cartao, Texto, cn } from '../ui'
 
-const PAPEL_ROTULO: Record<MembroEquipe['papel'], string> = { dono: 'Dono', garcom: 'Garçom' }
-
-/** Quem trabalha nesta pizzaria. O garçom entra com a conta do Muvo de mesmo e-mail. */
+/** Garçons desta pizzaria: cada um entra com o código da pizzaria, o próprio login e senha. */
 export function Equipe({ slug }: { slug: string }) {
-  const [voce, setVoce] = useState<'admin' | 'dono' | 'garcom' | null>(null)
-  const [membros, setMembros] = useState<MembroEquipe[] | null>(null)
-  const [email, setEmail] = useState('')
-  const [papel, setPapel] = useState<'garcom' | 'dono'>('garcom')
+  const [garcons, setGarcons] = useState<GarcomPizzaria[] | null>(null)
+  const [nome, setNome] = useState('')
+  const [login, setLogin] = useState('')
+  const [senha, setSenha] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
 
-  const podeGerenciar = voce === 'admin' || voce === 'dono'
-
-  const recarregar = () =>
-    api.equipe(slug).then((r) => {
-      setVoce(r.voce)
-      setMembros(r.membros)
-    })
+  const recarregar = () => api.garcons(slug).then(setGarcons)
 
   useEffect(() => {
     let ativo = true
     api
-      .equipe(slug)
-      .then((r) => {
-        if (!ativo) return
-        setVoce(r.voce)
-        setMembros(r.membros)
-      })
-      .catch((e) => ativo && setErro(e instanceof Error ? e.message : 'Não foi possível carregar a equipe'))
+      .garcons(slug)
+      .then((lista) => ativo && setGarcons(lista))
+      .catch((e) => ativo && setErro(e instanceof Error ? e.message : 'Não foi possível carregar os garçons'))
     return () => {
       ativo = false
     }
   }, [slug])
 
-  async function adicionar(ev: FormEvent) {
+  async function criar(ev: FormEvent) {
     ev.preventDefault()
     setErro('')
     setOcupado(true)
     try {
-      await api.adicionarMembro(slug, email, papel)
-      setEmail('')
+      await api.criarGarcom(slug, { nome, login, senha })
+      setNome('')
+      setLogin('')
+      setSenha('')
       await recarregar()
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível adicionar')
+      setErro(e instanceof Error ? e.message : 'Não foi possível cadastrar o garçom')
     } finally {
       setOcupado(false)
     }
   }
 
-  async function remover(m: MembroEquipe) {
+  async function alternarAtivo(g: GarcomPizzaria) {
     setErro('')
     setOcupado(true)
     try {
-      await api.removerMembro(slug, m.email)
+      await api.atualizarGarcom(slug, g.id, { ativo: !g.ativo })
       await recarregar()
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível remover')
+      setErro(e instanceof Error ? e.message : 'Não foi possível alterar o garçom')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  async function trocarSenha(g: GarcomPizzaria) {
+    const nova = prompt(`Nova senha para ${g.nome} (mínimo 6 caracteres):`)
+    if (!nova) return
+    setErro('')
+    setOcupado(true)
+    try {
+      await api.atualizarGarcom(slug, g.id, { senha: nova })
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível trocar a senha')
     } finally {
       setOcupado(false)
     }
@@ -67,56 +71,49 @@ export function Equipe({ slug }: { slug: string }) {
 
   return (
     <div className="space-y-5">
-      {podeGerenciar && (
-        <Cartao titulo="Adicionar pessoa" descricao="O garçom precisa ter conta no Muvo com este mesmo e-mail.">
-          <form onSubmit={adicionar} className="grid gap-4 sm:grid-cols-3">
-            <div className="sm:col-span-2">
-              <Campo rotulo="E-mail">
-                <Texto valor={email} onChange={setEmail} placeholder="garcom@exemplo.com" type="email" />
-              </Campo>
-            </div>
-            <Campo rotulo="Papel">
-              <select value={papel} onChange={(e) => setPapel(e.target.value as 'garcom' | 'dono')} className={entrada}>
-                <option value="garcom">Garçom</option>
-                {voce === 'admin' && <option value="dono">Dono</option>}
-              </select>
-            </Campo>
-            <div className="sm:col-span-3">
-              <Botao type="submit" disabled={ocupado || !email.trim()}>
-                {ocupado ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />} Adicionar
-              </Botao>
-            </div>
-          </form>
-          {erro && <p className="mt-3 text-sm font-semibold text-red-600">{erro}</p>}
-        </Cartao>
-      )}
+      <Cartao titulo="Novo garçom" descricao="O garçom entra no painel com o código desta pizzaria, o login e a senha que você definir aqui. Não precisa de conta no Muvo.">
+        <form onSubmit={criar} className="grid gap-4 sm:grid-cols-3">
+          <Campo rotulo="Nome">
+            <Texto valor={nome} onChange={setNome} placeholder="Ex.: Ana" maxLength={60} />
+          </Campo>
+          <Campo rotulo="Login" dica="3 a 30: letras minúsculas, números, ponto ou traço.">
+            <Texto valor={login} onChange={(v) => setLogin(v.toLowerCase())} placeholder="ana.garcom" maxLength={30} />
+          </Campo>
+          <Campo rotulo="Senha inicial" dica="Mínimo 6 caracteres.">
+            <Texto valor={senha} onChange={setSenha} type="password" maxLength={72} />
+          </Campo>
+          <div className="sm:col-span-3">
+            <Botao type="submit" disabled={ocupado || !nome.trim() || !login.trim() || senha.length < 6}>
+              {ocupado ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />} Cadastrar garçom
+            </Botao>
+          </div>
+        </form>
+        {erro && <p className="mt-3 text-sm font-semibold text-red-600">{erro}</p>}
+      </Cartao>
 
-      {!podeGerenciar && erro && <p className="text-sm font-semibold text-red-600">{erro}</p>}
-
-      <Cartao titulo="Equipe">
-        {membros === null ? (
+      <Cartao titulo="Garçons">
+        {garcons === null ? (
           <p className="text-sm text-stone-500">Carregando…</p>
-        ) : membros.length === 0 ? (
-          <p className="text-sm text-stone-500">Ninguém além do administrador.</p>
+        ) : garcons.length === 0 ? (
+          <p className="text-sm text-stone-500">Nenhum garçom cadastrado.</p>
         ) : (
           <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200">
-            {membros.map((m) => (
-              <li key={`${m.papel}-${m.email}`} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+            {garcons.map((g) => (
+              <li key={g.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-sm">
                 <div className="min-w-0">
-                  <p className="truncate font-bold">{m.email}</p>
-                  <p className="text-xs text-stone-500">{PAPEL_ROTULO[m.papel]}</p>
+                  <p className={cn('font-bold', !g.ativo && 'text-stone-400 line-through')}>{g.nome}</p>
+                  <p className="text-xs text-stone-500">
+                    login: {g.login} {g.ativo ? '' : '· desativado'}
+                  </p>
                 </div>
-                {podeGerenciar && (
-                  <button
-                    type="button"
-                    aria-label={`Remover ${m.email}`}
-                    disabled={ocupado}
-                    onClick={() => remover(m)}
-                    className="shrink-0 text-stone-400 hover:text-red-600 disabled:opacity-50"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
-                )}
+                <div className="flex shrink-0 items-center gap-2">
+                  <Botao variante="fantasma" disabled={ocupado} onClick={() => trocarSenha(g)}>
+                    Trocar senha
+                  </Botao>
+                  <Botao variante={g.ativo ? 'padrao' : 'primario'} disabled={ocupado} onClick={() => alternarAtivo(g)}>
+                    {g.ativo ? 'Desativar' : 'Ativar'}
+                  </Botao>
+                </div>
               </li>
             ))}
           </ul>
