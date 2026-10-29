@@ -115,7 +115,7 @@ export function ItemCard({ item, categoria, indice, onAbrir, onRapido }: Props) 
                 onClick={() => (semVariacao ? onRapido(item) : onAbrir(item, categoria))}
                 className={cn(
                   'absolute -bottom-2 -right-2 rounded-full',
-                  semVariacao ? 'size-10 px-0' : 'h-9 px-3 text-xs font-bold',
+                  semVariacao ? 'size-11 px-0' : 'h-11 px-4 text-sm font-bold',
                   popMarca,
                 )}
               >

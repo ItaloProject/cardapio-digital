@@ -32,7 +32,7 @@ export function Footer() {
           <p className="mb-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">Contato</p>
           {pizzaria.endereco && (
             <a
-              className="flex items-start gap-2 hover:text-brand"
+              className="flex min-h-11 items-center gap-2 hover:text-brand"
               target="_blank"
               rel="noreferrer"
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pizzaria.endereco)}`}
@@ -42,18 +42,18 @@ export function Footer() {
             </a>
           )}
           {pizzaria.telefone && (
-            <a className="flex items-center gap-2 hover:text-brand" href={`tel:${pizzaria.telefone.replace(/\D/g, '')}`}>
+            <a className="flex min-h-11 items-center gap-2 hover:text-brand" href={`tel:${pizzaria.telefone.replace(/\D/g, '')}`}>
               <Phone className="size-4" />
               {pizzaria.telefone}
             </a>
           )}
           {pizzaria.instagram && (
-            <a className="flex items-center gap-2 hover:text-brand" target="_blank" rel="noreferrer" href={`https://instagram.com/${pizzaria.instagram}`}>
+            <a className="flex min-h-11 items-center gap-2 hover:text-brand" target="_blank" rel="noreferrer" href={`https://instagram.com/${pizzaria.instagram}`}>
               <AtSign className="size-4" />
               @{pizzaria.instagram}
             </a>
           )}
-          <a className="flex items-center gap-2 hover:text-brand" target="_blank" rel="noreferrer" href={linkWhatsApp(`Olá! Vim pelo cardápio digital da ${pizzaria.nome}.`)}>
+          <a className="flex min-h-11 items-center gap-2 hover:text-brand" target="_blank" rel="noreferrer" href={linkWhatsApp(`Olá! Vim pelo cardápio digital da ${pizzaria.nome}.`)}>
             <MessageCircle className="size-4" />
             Falar no WhatsApp
           </a>

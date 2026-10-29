@@ -147,7 +147,7 @@ export function Hero({ escuro, alternarTema }: Props) {
                 type="button"
                 onClick={() => setVerHorarios((v) => !v)}
                 aria-expanded={verHorarios}
-                className="text-sm font-semibold text-white/90 underline-offset-4 hover:underline"
+                className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-white/90 underline-offset-4 hover:underline"
               >
                 {horariosDeHoje(pizzaria.horarios, new Date(), pizzaria.excecoes).length > 0 ? `Hoje: ${horariosDeHoje(pizzaria.horarios, new Date(), pizzaria.excecoes).join(' e ')}` : 'Fechado hoje'}
                 {' · '}
