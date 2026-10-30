@@ -145,6 +145,9 @@ export interface Destino {
   criado_em: string;
 }
 
+/** Plano da pizzaria: normal (cardápio digital) ou premium (completo). Ausente = premium. */
+export type Plano = 'normal' | 'premium'
+
 export interface Dados {
   pizzaria: Pizzaria
   cardapio: Cardapio
@@ -230,8 +233,8 @@ export const api = {
   async clientes(): Promise<ResumoCliente[]> {
     return chamar<ResumoCliente[]>('/api/cardapio/pizzarias')
   },
-  async carregar(slug: string): Promise<Dados> {
-    return chamar<Dados>(`/api/cardapio/pizzarias/${encodeURIComponent(slug)}`)
+  async carregar(slug: string): Promise<Dados & { plano?: Plano }> {
+    return chamar<Dados & { plano?: Plano }>(`/api/cardapio/pizzarias/${encodeURIComponent(slug)}`)
   },
   async salvar(slug: string, dados: Dados) {
     await chamar(`/api/cardapio/pizzarias/${encodeURIComponent(slug)}`, json('PUT', dados))

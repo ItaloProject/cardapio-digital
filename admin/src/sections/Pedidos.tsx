@@ -97,7 +97,7 @@ function tocarAviso(contexto: AudioContext) {
   }
 }
 
-export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram }: { slug: string; cardapio: Cardapio; pizzaria: Pizzaria; onVerTelegram?: () => void }) {
+export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram, premium = true }: { slug: string; cardapio: Cardapio; pizzaria: Pizzaria; onVerTelegram?: () => void; premium?: boolean }) {
   const [pedidos, setPedidos] = useState<Pedido[]>([])
   // Relógio para atualizar o "há X min" dos cartões sem precisar recarregar a lista
   const [agora, setAgora] = useState(() => Date.now())
@@ -392,7 +392,7 @@ export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram }: { slug: str
           }}
         />
       )}
-      <ResumoDia pedidos={pedidos} agora={new Date(agora)} onConferirExtrato={() => arquivoRef.current?.click()} />
+      <ResumoDia pedidos={pedidos} agora={new Date(agora)} onConferirExtrato={() => arquivoRef.current?.click()} premium={premium} />
       {chegada && (
         <div role="status" aria-live="polite" className="fixed inset-x-4 top-20 z-50 flex items-center justify-between gap-3 rounded-2xl bg-acc px-4 py-3 text-white shadow-xl sm:inset-x-auto sm:right-8 sm:w-96">
           <div className="min-w-0">
@@ -449,57 +449,61 @@ export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram }: { slug: str
               if (arquivo) importarExtrato(arquivo)
             }}
           />
-          <Botao variante="padrao" onClick={() => setNovoAberto(true)}>
-            <Plus className="size-4" /> Novo pedido
-          </Botao>
-          <div className="relative">
-            <Botao onClick={() => setMenuAlertas((v) => !v)} variante={notificacoes === 'ligadas' || somLigado ? 'primario' : 'padrao'} aria-expanded={menuAlertas}>
-              <Bell className="size-4" /> Alertas
+          {premium && (
+            <>
+            <Botao variante="padrao" onClick={() => setNovoAberto(true)}>
+              <Plus className="size-4" /> Novo pedido
             </Botao>
-            {menuAlertas && (
-              <div className="absolute bottom-full right-0 z-40 mb-2 w-72 space-y-4 rounded-2xl border border-stone-200 bg-white p-4 text-stone-800 shadow-xl sm:bottom-auto sm:top-full sm:mb-0 sm:mt-2">
-                <div>
-                  <p className="font-bold">Notificação no celular</p>
-                  <p className="text-xs text-stone-500">Chega mesmo com o painel fechado.</p>
-                  <div className="mt-2">
-                    {notificacoes === 'desligadas' && (
-                      <Botao onClick={ativarNotificacoes} variante="primario" className="w-full">
-                        <Smartphone className="size-4" /> Ativar
-                      </Botao>
-                    )}
-                    {notificacoes === 'ligadas' && (
-                      <Botao onClick={desativarNotificacoes} className="w-full">
-                        <Smartphone className="size-4" /> Desativar
-                      </Botao>
-                    )}
-                    {notificacoes === 'negadas' && <p className="text-sm text-red-600">Bloqueada no navegador. Libere nas configurações do site.</p>}
-                    {notificacoes === 'instalar' && <p className="text-sm text-stone-600">No iPhone, adicione o painel à tela inicial antes de ativar.</p>}
-                    {notificacoes === 'indisponivel' && <p className="text-sm text-stone-600">Este navegador não recebe notificações.</p>}
+            <div className="relative">
+              <Botao onClick={() => setMenuAlertas((v) => !v)} variante={notificacoes === 'ligadas' || somLigado ? 'primario' : 'padrao'} aria-expanded={menuAlertas}>
+                <Bell className="size-4" /> Alertas
+              </Botao>
+              {menuAlertas && (
+                <div className="absolute bottom-full right-0 z-40 mb-2 w-72 space-y-4 rounded-2xl border border-stone-200 bg-white p-4 text-stone-800 shadow-xl sm:bottom-auto sm:top-full sm:mb-0 sm:mt-2">
+                  <div>
+                    <p className="font-bold">Notificação no celular</p>
+                    <p className="text-xs text-stone-500">Chega mesmo com o painel fechado.</p>
+                    <div className="mt-2">
+                      {notificacoes === 'desligadas' && (
+                        <Botao onClick={ativarNotificacoes} variante="primario" className="w-full">
+                          <Smartphone className="size-4" /> Ativar
+                        </Botao>
+                      )}
+                      {notificacoes === 'ligadas' && (
+                        <Botao onClick={desativarNotificacoes} className="w-full">
+                          <Smartphone className="size-4" /> Desativar
+                        </Botao>
+                      )}
+                      {notificacoes === 'negadas' && <p className="text-sm text-red-600">Bloqueada no navegador. Libere nas configurações do site.</p>}
+                      {notificacoes === 'instalar' && <p className="text-sm text-stone-600">No iPhone, adicione o painel à tela inicial antes de ativar.</p>}
+                      {notificacoes === 'indisponivel' && <p className="text-sm text-stone-600">Este navegador não recebe notificações.</p>}
+                    </div>
                   </div>
+                  <div>
+                    <p className="font-bold">Aviso sonoro</p>
+                    <p className="text-xs text-stone-500">Toca enquanto este painel estiver aberto.</p>
+                    <Botao onClick={alternarSom} variante={somLigado ? 'primario' : 'padrao'} aria-pressed={somLigado} className="mt-2 w-full">
+                      {somLigado ? <Bell className="size-4" /> : <BellOff className="size-4" />}
+                      {somLigado ? 'Desligar som' : 'Ligar som'}
+                    </Botao>
+                  </div>
+                  {onVerTelegram && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuAlertas(false)
+                        onVerTelegram()
+                      }}
+                      className="w-full text-left text-sm font-bold text-acc hover:underline"
+                    >
+                      Ver como chega no Telegram
+                    </button>
+                  )}
                 </div>
-                <div>
-                  <p className="font-bold">Aviso sonoro</p>
-                  <p className="text-xs text-stone-500">Toca enquanto este painel estiver aberto.</p>
-                  <Botao onClick={alternarSom} variante={somLigado ? 'primario' : 'padrao'} aria-pressed={somLigado} className="mt-2 w-full">
-                    {somLigado ? <Bell className="size-4" /> : <BellOff className="size-4" />}
-                    {somLigado ? 'Desligar som' : 'Ligar som'}
-                  </Botao>
-                </div>
-                {onVerTelegram && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuAlertas(false)
-                      onVerTelegram()
-                    }}
-                    className="w-full text-left text-sm font-bold text-acc hover:underline"
-                  >
-                    Ver como chega no Telegram
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+            </>
+          )}
         </div>
       </div>
 
@@ -576,7 +580,7 @@ export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram }: { slug: str
       ) : (
         <div className="grid justify-start gap-3 grid-cols-[repeat(auto-fill,minmax(280px,320px))]">
           {visiveis.map((p) => (
-            <PedidoCard key={p.id} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s, m) => mudar(p, s, m)} onPix={(pago) => marcarPix(p, pago)} entregadores={entregadores} onEntregador={(id) => definirEntregador(p, id)} />
+            <PedidoCard key={p.id} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s, m) => mudar(p, s, m)} onPix={(pago) => marcarPix(p, pago)} entregadores={entregadores} onEntregador={(id) => definirEntregador(p, id)} premium={premium} />
           ))}
         </div>
       )}
@@ -590,7 +594,7 @@ export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram }: { slug: str
               {pedidos
                 .filter((p) => p.status === 'recebido' && !recente(p))
                 .map((p) => (
-                  <PedidoCard key={p.id} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s, m) => mudar(p, s, m)} onPix={(pago) => marcarPix(p, pago)} entregadores={entregadores} onEntregador={(id) => definirEntregador(p, id)} />
+                  <PedidoCard key={p.id} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s, m) => mudar(p, s, m)} onPix={(pago) => marcarPix(p, pago)} entregadores={entregadores} onEntregador={(id) => definirEntregador(p, id)} premium={premium} />
                 ))}
             </div>
           )}
@@ -653,6 +657,7 @@ function PedidoCard({
   onPix,
   entregadores,
   onEntregador,
+  premium,
 }: {
   pedido: Pedido
   agora: number
@@ -661,6 +666,7 @@ function PedidoCard({
   onPix: (pago: boolean) => void
   entregadores: Entregador[]
   onEntregador: (id: string | null) => void
+  premium: boolean
 }) {
   const modo = MODO[p.modo]
   const Icone = modo.icone
@@ -673,7 +679,7 @@ function PedidoCard({
   const acoes = proximos(p)
   const proximo = acoes.find((a) => a.status !== 'cancelado')
   const cancelar = acoes.find((a) => a.status === 'cancelado')
-  const pixPendente = p.pagamento === 'Pix' && p.pagamento_status !== 'pago' && p.status !== 'cancelado'
+  const pixPendente = premium && p.pagamento === 'Pix' && p.pagamento_status !== 'pago' && p.status !== 'cancelado'
   const valorPix = valorPixEsperado(p)
   const [copiado, setCopiado] = useState<'copiado' | 'falhou' | null>(null)
   const [cancelando, setCancelando] = useState(false)
@@ -740,7 +746,7 @@ function PedidoCard({
         </div>
       )}
 
-      {p.modo === 'entrega' && (p.status === 'entrega' || p.status === 'concluido') && (
+      {premium && p.modo === 'entrega' && (p.status === 'entrega' || p.status === 'concluido') && (
         <label className="flex items-center justify-between gap-2 rounded-lg bg-stone-100 px-2.5 py-1.5 text-sm">
           <span className="font-semibold text-stone-700">Entregador</span>
           <select
@@ -840,7 +846,7 @@ function PedidoCard({
             <button type="button" onClick={() => imprimirComanda(p)} className="font-bold text-stone-500 hover:underline">
               Imprimir
             </button>
-            {p.pagamento === 'Pix' && p.pagamento_status === 'pago' && (
+            {premium && p.pagamento === 'Pix' && p.pagamento_status === 'pago' && (
               <Botao variante="padrao" disabled={ocupado} onClick={() => onPix(false)} className="h-9 px-3 text-xs">
                 Desfazer Pix
               </Botao>

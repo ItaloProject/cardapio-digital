@@ -1,6 +1,6 @@
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Bike, ChefHat, Check, ClipboardList, Clock, FileText, Eye, LogOut, Loader2, Plus, Rocket, Store, Truck, UtensilsCrossed, Users, X } from 'lucide-react'
-import { api, lerSessao, type Dados, type ResumoCliente, type Sessao } from './api'
+import { api, lerSessao, type Dados, type Plano, type ResumoCliente, type Sessao } from './api'
 import { Login } from './Login'
 import muvoLogo from '@/assets/muvo-logo.png'
 import { Previa } from './Previa'
@@ -38,6 +38,9 @@ const ABAS: { id: Aba; rotulo: string; icone: typeof Store }[] = [
 /** Abas do dono da pizzaria: a operação do dia vem primeiro */
 /** Abas de operação: a prévia do cardápio não ajuda nelas, então a coluna some */
 const ABAS_SEM_PREVIA: Aba[] = ['mesas', 'cozinha', 'equipe', 'entregadores', 'relatorio']
+
+/** Abas que só existem no plano premium; no normal ficam escondidas */
+const ABAS_PREMIUM: Aba[] = ['mesas', 'equipe', 'cozinha', 'entregadores', 'relatorio']
 
 const ABAS_DONO: Aba[] = ['pedidos', 'mesas', 'equipe', 'relatorio', 'cardapio', 'atendimento', 'horarios', 'loja']
 
@@ -171,7 +174,10 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
   const [slug, setSlug] = useState<string | null>(null)
   const [dados, setDados] = useState<Dados | null>(null)
   // Garçom vê só Mesas, na pizzaria dele
-  const abasVisiveis = garcomSlug ? ABAS.filter((a) => a.id === 'mesas') : admin ? ABAS : ABAS_DONO.map((id) => ABAS.find((a) => a.id === id)!)
+  const [plano, setPlano] = useState<Plano>('premium')
+  const premium = plano !== 'normal'
+  const abasDaConta = garcomSlug ? ABAS.filter((a) => a.id === 'mesas') : admin ? ABAS : ABAS_DONO.map((id) => ABAS.find((a) => a.id === id)!)
+  const abasVisiveis = premium ? abasDaConta : abasDaConta.filter((a) => !ABAS_PREMIUM.includes(a.id))
   // Lembra a última aba aberta; se ela não estiver disponível para este usuário, abre a padrão
   const [aba, setAba] = useState<Aba>(() => {
     const salva = lembrar('painel:aba') as Aba | null
@@ -179,6 +185,10 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
     return garcomSlug ? 'mesas' : admin ? 'loja' : 'pedidos'
   })
 
+  // Se a aba atual some (ex.: plano normal), vai para a primeira aba disponível
+  useEffect(() => {
+    if (!abasVisiveis.some((a) => a.id === aba)) setAba(abasVisiveis[0]?.id ?? 'pedidos')
+  }, [plano])
   useEffect(() => {
     lembrar('painel:aba', aba)
   }, [aba])
@@ -262,6 +272,7 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
         const d = await api.carregar(alvo)
         dadosRef.current = { pizzaria: d.pizzaria, cardapio: d.cardapio }
         setDados(dadosRef.current)
+        setPlano(d.plano ?? 'premium')
         setEstado('salvo')
       } catch (e) {
         setErro(e instanceof Error ? e.message : 'Falha ao abrir')
@@ -401,7 +412,7 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
               {aba === 'loja' && <Loja slug={slug} pizzaria={dados.pizzaria} onChange={(pizzaria) => alterar({ ...dados, pizzaria })} />}
               {aba === 'relatorio' && slug && <Relatorio slug={slug} nome={dados?.pizzaria.nome ?? ''} />}
               {aba === 'pedidos' && slug && (
-                <Pedidos slug={slug} cardapio={dados.cardapio} pizzaria={dados.pizzaria} onVerTelegram={() => setTelegramAberta(true)} />
+                <Pedidos slug={slug} cardapio={dados.cardapio} pizzaria={dados.pizzaria} onVerTelegram={() => setTelegramAberta(true)} premium={premium} />
               )}
               {aba === 'entregadores' && slug && <Entregadores slug={slug} />}
               {aba === 'cozinha' && slug && <Cozinha slug={slug} />}

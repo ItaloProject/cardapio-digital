@@ -18,7 +18,7 @@ function Indicador({ rotulo, valor, detalhe, icone: Icone, destaque }: { rotulo:
 }
 
 /** Resumo do dia recolhido: uma faixa com o essencial; os detalhes abrem ao tocar */
-export function ResumoDia({ pedidos, agora, onConferirExtrato }: { pedidos: Pedido[]; agora: Date; onConferirExtrato: () => void }) {
+export function ResumoDia({ pedidos, agora, onConferirExtrato, premium = true }: { pedidos: Pedido[]; agora: Date; onConferirExtrato: () => void; premium?: boolean }) {
   const [aberto, setAberto] = useState(false)
   const r = resumoDoDia(pedidos, agora)
 
@@ -30,32 +30,40 @@ export function ResumoDia({ pedidos, agora, onConferirExtrato }: { pedidos: Pedi
             <strong className="text-lg font-extrabold tabular-nums">{moeda(r.valorVendido)}</strong>{' '}
             <span className="text-stone-500">vendidos hoje · {r.pedidos} pedido(s)</span>
           </p>
-          <p className={cn(r.pixAguardando.quantidade > 0 && 'font-bold text-amber-800')}>
-            Pix a confirmar <strong className="tabular-nums">{moeda(r.pixAguardando.valor)}</strong>
-            <span className="text-stone-500"> ({r.pixAguardando.quantidade})</span>
-          </p>
+          {premium && (
+            <p className={cn(r.pixAguardando.quantidade > 0 && 'font-bold text-amber-800')}>
+              Pix a confirmar <strong className="tabular-nums">{moeda(r.pixAguardando.valor)}</strong>
+              <span className="text-stone-500"> ({r.pixAguardando.quantidade})</span>
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <Botao variante="fantasma" onClick={() => setAberto((v) => !v)} aria-expanded={aberto}>
             Detalhes <ChevronDown className={cn('size-4 transition', aberto && 'rotate-180')} />
           </Botao>
-          <Botao onClick={onConferirExtrato}>
-            <FileUp className="size-4" /> Conferir extrato
-          </Botao>
+          {premium && (
+            <Botao onClick={onConferirExtrato}>
+              <FileUp className="size-4" /> Conferir extrato
+            </Botao>
+          )}
         </div>
       </div>
 
       {aberto && (
         <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Indicador rotulo="Vendido" valor={moeda(r.valorVendido)} detalhe={r.pedidos > 0 ? `Ticket médio ${moeda(r.ticketMedio)}` : undefined} icone={Receipt} />
-          <Indicador
-            rotulo="Pix a confirmar"
-            valor={moeda(r.pixAguardando.valor)}
-            detalhe={`${r.pixAguardando.quantidade} pedido(s) aguardando o extrato`}
-            icone={Wallet}
-            destaque={r.pixAguardando.quantidade > 0}
-          />
-          <Indicador rotulo="Pix confirmado" valor={moeda(r.pixRecebido.valor)} detalhe={`${r.pixRecebido.quantidade} pagamento(s) hoje`} icone={Banknote} />
+          {premium && (
+            <>
+              <Indicador
+                rotulo="Pix a confirmar"
+                valor={moeda(r.pixAguardando.valor)}
+                detalhe={`${r.pixAguardando.quantidade} pedido(s) aguardando o extrato`}
+                icone={Wallet}
+                destaque={r.pixAguardando.quantidade > 0}
+              />
+              <Indicador rotulo="Pix confirmado" valor={moeda(r.pixRecebido.valor)} detalhe={`${r.pixRecebido.quantidade} pagamento(s) hoje`} icone={Banknote} />
+            </>
+          )}
           <Indicador
             rotulo="Pedidos"
             valor={`${r.pedidos}`}
