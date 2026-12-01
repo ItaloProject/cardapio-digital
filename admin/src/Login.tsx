@@ -24,7 +24,7 @@ export function Login({ onEntrou }: { onEntrou: (sessao: Sessao) => void }) {
         if (!codigo.trim() || !usuario.trim() || !senha) throw new Error('Digite o código da pizzaria, seu login e sua senha.')
         onEntrou(await api.entrarGarcom(codigo.trim().toLowerCase(), usuario.trim(), senha))
       } else {
-        if (!usuario.trim() || !senha) throw new Error('Digite usuário e senha.')
+        if (!usuario.trim() || !senha) throw new Error('Digite seu e-mail ou usuário e a senha.')
         onEntrou(await api.entrar(usuario.trim(), senha, forcar))
       }
     } catch (e) {
@@ -48,7 +48,7 @@ export function Login({ onEntrou }: { onEntrou: (sessao: Sessao) => void }) {
           <img src={muvoLogo} alt="Muvo" className="size-11 rounded-xl bg-white object-contain p-1 ring-1 ring-stone-200" />
           <div>
             <p className="font-extrabold">Painel do Cardápio</p>
-            <p className="text-sm text-stone-500">{modo === 'garcom' ? 'Entrada do garçom' : 'Entre com o seu usuário do Muvo'}</p>
+            <p className="text-sm text-stone-500">{modo === 'garcom' ? 'Entrada do garçom' : 'Entre com seu e-mail ou usuário'}</p>
           </div>
         </div>
 
@@ -57,8 +57,8 @@ export function Login({ onEntrou }: { onEntrou: (sessao: Sessao) => void }) {
             <Texto valor={codigo} onChange={setCodigo} placeholder="codigo-da-pizzaria" />
           </Campo>
         )}
-        <Campo rotulo={modo === 'garcom' ? 'Login do garçom' : 'Usuário'}>
-          <Texto valor={usuario} onChange={setUsuario} placeholder={modo === 'garcom' ? 'seu.login' : 'seu.usuario'} autoComplete="username" />
+        <Campo rotulo={modo === 'garcom' ? 'Login do garçom' : 'E-mail ou usuário'}>
+          <Texto valor={usuario} onChange={setUsuario} placeholder={modo === 'garcom' ? 'seu.login' : 'dono@pizzaria.com'} autoComplete="username" />
         </Campo>
         <Campo rotulo="Senha">
           <Texto valor={senha} onChange={setSenha} type="password" autoComplete="current-password" />
@@ -97,7 +97,7 @@ export function Login({ onEntrou }: { onEntrou: (sessao: Sessao) => void }) {
           }}
           className="w-full text-center text-sm font-bold text-stone-500 hover:text-stone-900"
         >
-          {modo === 'garcom' ? 'Sou dono ou admin: entrar com o Muvo' : 'Sou garçom: entrar com o código da pizzaria'}
+          {modo === 'garcom' ? 'Sou dono ou admin: entrar com e-mail' : 'Sou garçom: entrar com o código da pizzaria'}
         </button>
       </form>
     </div>
