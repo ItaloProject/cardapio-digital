@@ -46,19 +46,23 @@ function diaAnterior(iso: string) {
   return new Date(new Date(iso).getTime() - 86400000).toISOString().slice(0, 10)
 }
 
-/** Casa cada crédito do extrato com um pedido Pix em aberto pelo valor exato (total + centavos) e pela data */
+/**
+ * Casa cada crédito do extrato com um pedido Pix em aberto pelo valor exato do pedido e pela data.
+ * Só confirma sozinho quando existe um único pedido com aquele valor: se dois pedidos têm o mesmo valor,
+ * o crédito fica para conferir à mão, para não marcar o pedido errado como pago.
+ */
 function casarExtrato(pedidos: Pedido[], creditos: Credito[]) {
-  const candidatos = pedidos.filter((p) => p.pagamento === 'Pix' && p.pagamento_status !== 'pago' && p.status !== 'cancelado' && p.centavos_pix !== null)
+  const candidatos = pedidos.filter((p) => p.pagamento === 'Pix' && p.pagamento_status !== 'pago' && p.status !== 'cancelado')
   const usados = new Set<string>()
   const casamentos: Casamento[] = []
   for (const credito of creditos) {
-    const centavos = Math.round(credito.valor * 100)
-    const pedido = candidatos.find(
-      (p) => !usados.has(p.id) && Math.round(valorPixEsperado(p) * 100) === centavos && credito.data >= diaAnterior(p.criado_em),
+    const valor = Math.round(credito.valor * 100)
+    const possiveis = candidatos.filter(
+      (p) => !usados.has(p.id) && Math.round(valorPixEsperado(p) * 100) === valor && credito.data >= diaAnterior(p.criado_em),
     )
-    if (pedido) {
-      usados.add(pedido.id)
-      casamentos.push({ pedido, credito })
+    if (possiveis.length === 1) {
+      usados.add(possiveis[0].id)
+      casamentos.push({ pedido: possiveis[0], credito })
     }
   }
   const pagos = new Set(casamentos.map((c) => c.credito.id))
@@ -626,7 +630,7 @@ function textoComanda(p: Pedido): string {
   if (p.modo === 'entrega') linhas.push(`Taxa de entrega: ${Number(p.taxa) > 0 ? moeda(p.taxa) : 'grátis'}`)
   linhas.push(`TOTAL: ${moeda(p.total)}`)
   linhas.push(`Pagamento: ${p.pagamento}${p.troco ? ` (troco para ${p.troco})` : ''}`)
-  if (p.pagamento === 'Pix' && p.centavos_pix !== null) linhas.push(`Pix a receber: ${moeda(valorPixEsperado(p))}`)
+  if (p.pagamento === 'Pix') linhas.push(`Pix a receber: ${moeda(valorPixEsperado(p))}`)
   return linhas.join('\n')
 }
 
@@ -720,11 +724,10 @@ function PedidoCard({
         </div>
       </div>
 
-      {pixPendente && p.centavos_pix !== null && (
+      {pixPendente && (
         <div className={cn('flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-sm', p.pagamento_status === 'informado' ? 'bg-amber-100 text-amber-900' : 'bg-stone-100 text-stone-800')}>
           <span>
-            Pix <strong className="tabular-nums">{moeda(valorPix)}</strong>{' '}
-            <span className="text-xs text-stone-500">(+{moeda((p.centavos_pix ?? 0) / 100)} identificação)</span>
+            Pix <strong className="tabular-nums">{moeda(valorPix)}</strong>
           </span>
           <span className="text-xs font-bold uppercase tracking-wide">{PIX[p.pagamento_status]?.rotulo ?? p.pagamento_status}</span>
         </div>

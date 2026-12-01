@@ -106,22 +106,6 @@ export async function buscarPedido(id: string): Promise<PedidoPublico | null> {
   }
 }
 
-/** Reserva os centavos únicos do pedido Pix. Chamar de novo devolve o mesmo valor. */
-export async function reservarCentavosPix(id: string): Promise<number | null> {
-  try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/reservar_centavos_pix`, {
-      method: 'POST',
-      headers: cabecalhos,
-      body: JSON.stringify({ p_id: id }),
-    })
-    if (!r.ok) return null
-    const centavos = (await r.json()) as number | null
-    return typeof centavos === 'number' ? centavos : null
-  } catch {
-    return null
-  }
-}
-
 /** O cliente avisa que já pagou o Pix. A pizzaria confirma depois no painel. */
 export async function informarPagamento(id: string): Promise<boolean> {
   try {

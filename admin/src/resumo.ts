@@ -18,7 +18,7 @@ export function diaDe(iso: string): string {
   return new Date(iso).toLocaleDateString('en-CA', { timeZone: FUSO })
 }
 
-/** Valor que o cliente deve pagar no Pix: total mais os centavos que identificam o pedido */
+/** Valor do Pix: o total do pedido. Pedidos antigos, de antes da remoção, somam os centavos de identificação */
 export function valorPixEsperado(p: Pedido): number {
   return Math.round(Number(p.total) * 100 + (p.centavos_pix ?? 0)) / 100
 }

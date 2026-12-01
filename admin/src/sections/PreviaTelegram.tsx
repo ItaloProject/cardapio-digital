@@ -35,7 +35,7 @@ function linhasDoAlerta(p: Pedido, nome: string): string[] {
 
   linhas.push(`Total: ${moeda(total)} (${p.pagamento})`)
   if (p.pagamento === 'Dinheiro' && p.troco) linhas.push(`Troco para ${p.troco}`)
-  if (p.pagamento === 'Pix' && p.centavos_pix !== null) {
+  if (p.pagamento === 'Pix') {
     const esperado = valorPixEsperado(p)
     linhas.push(`💰 Pix esperado: ${moeda(esperado)}. Confira no extrato.`)
   }
