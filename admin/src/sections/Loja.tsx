@@ -28,11 +28,11 @@ export function Loja({ slug, pizzaria: p, onChange }: Props) {
         <div className="mt-5 flex flex-wrap items-start gap-6">
           <div>
             <span className="mb-1 block text-[13px] font-bold text-stone-700">Logomarca</span>
-            <Imagem slug={slug} tipo="logo" valor={logoImagem ? p.logo : undefined} onChange={(c) => set('logo', c ?? '🍕')} maximo={512} tamanho="size-28" />
+            <Imagem slug={slug} tipo="logo" valor={logoImagem ? p.logo : undefined} onChange={(c) => set('logo', c ?? '')} maximo={512} tamanho="size-28" />
           </div>
           <div className="min-w-56 flex-1">
-            <Campo rotulo="…ou use um emoji" dica="Aparece quando não há imagem de logo.">
-              <Texto valor={logoImagem ? '' : p.logo} onChange={(v) => set('logo', v || '🍕')} placeholder="🍕" maxLength={4} className="max-w-28 text-xl" />
+            <Campo rotulo="…ou use um emoji" dica="Aparece quando não há imagem de logo. Deixe em branco para não mostrar ícone.">
+              <Texto valor={logoImagem ? '' : p.logo} onChange={(v) => set('logo', v.trim())} placeholder="Sem ícone" maxLength={4} className="max-w-28 text-xl" />
             </Campo>
             <p className="mt-3 text-xs text-stone-500">Dica: use uma logo quadrada (PNG com fundo transparente funciona bem). O painel reduz a imagem automaticamente.</p>
           </div>

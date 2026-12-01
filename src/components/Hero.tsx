@@ -84,16 +84,18 @@ export function Hero({ escuro, alternarTema }: Props) {
 
       <div className="mx-auto max-w-6xl px-4 pb-6 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 sm:pb-14 lg:px-8">
         <div className="relative flex flex-col items-center sm:static sm:flex-row sm:items-start">
-          {/* logo da pizzaria: canto superior esquerdo (o Muvo fica no rodapé) */}
-          <div className="absolute left-0 top-0 grid size-20 place-items-center sm:static sm:size-24">
-            {logoImagem ? (
-              <img src={asset(pizzaria.logo)} alt={pizzaria.nome} className="size-full object-contain" />
-            ) : (
-              <span role="img" aria-label={pizzaria.nome} className="text-6xl leading-none">
-                {pizzaria.logo}
-              </span>
-            )}
-          </div>
+          {/* logo da pizzaria: canto superior esquerdo (o Muvo fica no rodapé). Sem logo nem emoji, não mostra nada */}
+          {pizzaria.logo?.trim() && (
+            <div className="absolute left-0 top-0 grid size-20 place-items-center sm:static sm:size-24">
+              {logoImagem ? (
+                <img src={asset(pizzaria.logo)} alt={pizzaria.nome} className="size-full object-contain" />
+              ) : (
+                <span role="img" aria-label={pizzaria.nome} className="text-6xl leading-none">
+                  {pizzaria.logo}
+                </span>
+              )}
+            </div>
+          )}
           {/* pizza girando: no celular fica grande e centralizada, com o nome sobreposto; no computador flutua à direita */}
           {/* o posicionamento fica no contêiner, e a animação no interior, para o centro vertical não ser sobrescrito */}
           <div
