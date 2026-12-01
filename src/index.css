@@ -61,6 +61,15 @@ body {
   }
 }
 
+/* iPhone dá zoom ao focar campo com letra menor que 16px. Fora de camada, vence as classes de tamanho. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 .no-scrollbar {
   scrollbar-width: none;
 }
