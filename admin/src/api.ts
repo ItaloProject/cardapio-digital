@@ -134,18 +134,21 @@ export interface DadosEntregador {
   veiculo: string;
 }
 
+/** Pedido finalizado no relatório de vendas do mês */
 export interface RelatorioPedido {
   numero: number;
-  pago_em: string;
+  data: string;
+  modo: "entrega" | "retirada" | "mesa";
+  pagamento: string;
+  /** Só para Pix: se o recebimento já foi confirmado; null nas outras formas */
+  pix_confirmado: boolean | null;
   total: number;
-  centavos: number;
-  valor_pix: number;
 }
 
 export interface Relatorio {
   mes: string;
   pedidos: RelatorioPedido[];
-  resumo: { quantidade: number; recebido: number; fatura: number };
+  resumo: { quantidade: number; total: number; ticket_medio: number; por_pagamento: { forma: string; quantidade: number; total: number }[] };
 }
 
 export interface Destino {

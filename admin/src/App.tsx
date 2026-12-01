@@ -475,22 +475,68 @@ function Painel({ usuario, admin, garcomSlug, onSair }: { usuario: string; admin
   )
 }
 
+/** Arquivo do app que esta aba carregou (ex.: assets/index-abc.js); vazio no modo de desenvolvimento */
+function arquivoCarregado(): string {
+  const script = document.querySelector<HTMLScriptElement>('script[type="module"][src*="assets/index-"]')
+  return script?.src.match(/assets\/index-[^/]+\.js/)?.[0] ?? ''
+}
+
+/**
+ * O painel fica aberto o dia todo e não se atualiza sozinho. A cada 5 minutos, e quando a aba volta ao foco,
+ * confere se há uma versão publicada mais nova e oferece recarregar. Não recarrega sozinho para não cortar quem está editando.
+ */
+function AvisoVersaoNova() {
+  const [nova, setNova] = useState(false)
+  useEffect(() => {
+    const atual = arquivoCarregado()
+    if (!atual) return
+    const conferir = async () => {
+      try {
+        const html = await fetch(`./?v=${Date.now()}`, { cache: 'no-store' }).then((r) => r.text())
+        const publicado = html.match(/assets\/index-[^"']+\.js/)?.[0]
+        if (publicado && publicado !== atual) setNova(true)
+      } catch {
+        /* sem conexão: confere de novo depois */
+      }
+    }
+    const timer = window.setInterval(conferir, 5 * 60 * 1000)
+    const aoVoltar = () => document.visibilityState === 'visible' && conferir()
+    document.addEventListener('visibilitychange', aoVoltar)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', aoVoltar)
+    }
+  }, [])
+  if (!nova) return null
+  return (
+    <div role="status" className="fixed inset-x-4 top-3 z-[60] mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-stone-900 px-4 py-3 text-sm text-white shadow-xl">
+      <span className="font-semibold">Há uma versão nova do painel.</span>
+      <Botao variante="primario" onClick={() => window.location.reload()} className="h-9 shrink-0">
+        Atualizar
+      </Botao>
+    </div>
+  )
+}
+
 export default function App() {
   const [sessao, setSessao] = useState<Sessao | null>(() => lerSessao())
 
-  if (!sessao) {
-    return <Login onEntrou={(s) => setSessao(s)} />
-  }
-
   return (
-    <Painel
-      usuario={sessao.name}
-      admin={sessao.isAdmin}
-      garcomSlug={sessao.papel === 'garcom' ? sessao.slug : undefined}
-      onSair={() => {
-        api.sair()
-        setSessao(null)
-      }}
-    />
+    <>
+      {!sessao ? (
+        <Login onEntrou={(s) => setSessao(s)} />
+      ) : (
+        <Painel
+          usuario={sessao.name}
+          admin={sessao.isAdmin}
+          garcomSlug={sessao.papel === 'garcom' ? sessao.slug : undefined}
+          onSair={() => {
+            api.sair()
+            setSessao(null)
+          }}
+        />
+      )}
+      <AvisoVersaoNova />
+    </>
   )
 }
