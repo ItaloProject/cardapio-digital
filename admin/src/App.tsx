@@ -42,7 +42,7 @@ const ABAS_SEM_PREVIA: Aba[] = ['mesas', 'cozinha', 'equipe', 'entregadores', 'r
 /** Abas que só existem no plano premium; no normal ficam escondidas */
 const ABAS_PREMIUM: Aba[] = ['mesas', 'equipe', 'cozinha', 'entregadores', 'relatorio']
 
-const ABAS_DONO: Aba[] = ['pedidos', 'mesas', 'equipe', 'relatorio', 'cardapio', 'atendimento', 'horarios', 'loja']
+const ABAS_DONO: Aba[] = ['pedidos', 'mesas', 'cozinha', 'entregadores', 'equipe', 'relatorio', 'cardapio', 'atendimento', 'horarios', 'loja']
 
 type Estado = 'salvo' | 'pendente' | 'salvando' | 'erro'
 
