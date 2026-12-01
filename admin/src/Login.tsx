@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Loader2, LogIn } from 'lucide-react'
-import { api, type Sessao } from './api'
+import { api, ContaEmUso, type Sessao } from './api'
 import { Botao, Campo, Texto } from './ui'
 import muvoLogo from '@/assets/muvo-logo.png'
 
@@ -12,9 +12,12 @@ export function Login({ onEntrou }: { onEntrou: (sessao: Sessao) => void }) {
   const [codigo, setCodigo] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
+  // Conta do Muvo já aberta em outro dispositivo: nome do dispositivo, para confirmar a troca
+  const [conflito, setConflito] = useState<string | null>(null)
 
-  async function entrar() {
+  async function entrar(forcar = false) {
     setErro('')
+    setConflito(null)
     setOcupado(true)
     try {
       if (modo === 'garcom') {
@@ -22,10 +25,11 @@ export function Login({ onEntrou }: { onEntrou: (sessao: Sessao) => void }) {
         onEntrou(await api.entrarGarcom(codigo.trim().toLowerCase(), usuario.trim(), senha))
       } else {
         if (!usuario.trim() || !senha) throw new Error('Digite usuário e senha.')
-        onEntrou(await api.entrar(usuario.trim(), senha))
+        onEntrou(await api.entrar(usuario.trim(), senha, forcar))
       }
     } catch (e) {
-      setErro(e instanceof Error ? e.message : 'Não foi possível entrar')
+      if (e instanceof ContaEmUso) setConflito(e.dispositivo)
+      else setErro(e instanceof Error ? e.message : 'Não foi possível entrar')
     } finally {
       setOcupado(false)
     }
@@ -61,6 +65,24 @@ export function Login({ onEntrou }: { onEntrou: (sessao: Sessao) => void }) {
         </Campo>
 
         {erro && <p className="text-sm font-semibold text-red-600">{erro}</p>}
+
+        {conflito && (
+          <div role="alertdialog" aria-live="polite" className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
+            <p className="text-sm font-bold text-stone-900">Esta conta já está conectada em outro dispositivo</p>
+            <p className="text-xs text-stone-600">
+              Aberta em: {conflito}. Se continuar, esse dispositivo será desconectado e você entra aqui.
+            </p>
+            <div className="flex flex-col gap-2">
+              <Botao variante="primario" disabled={ocupado} onClick={() => entrar(true)} className="w-full">
+                {ocupado && <Loader2 className="size-4 animate-spin" />}
+                Desconectar o outro e entrar aqui
+              </Botao>
+              <Botao variante="padrao" disabled={ocupado} onClick={() => setConflito(null)} className="w-full">
+                Cancelar
+              </Botao>
+            </div>
+          </div>
+        )}
 
         <Botao type="submit" variante="primario" disabled={ocupado} className="w-full">
           {ocupado ? <Loader2 className="size-4 animate-spin" /> : <LogIn className="size-4" />}

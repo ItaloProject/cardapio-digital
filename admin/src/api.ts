@@ -8,6 +8,15 @@ export const SITE_URL = 'https://bella-massa-exemplo.pages.dev'
 
 const CHAVE_SESSAO = 'painel:sessao'
 
+/** A conta do Muvo já está aberta em outro dispositivo (o servidor permite uma sessão por conta) */
+export class ContaEmUso extends Error {
+  dispositivo: string
+  constructor(dispositivo: string) {
+    super('Esta conta já está conectada em outro dispositivo.')
+    this.dispositivo = dispositivo
+  }
+}
+
 export interface Sessao {
   token: string
   name: string
@@ -201,13 +210,15 @@ const json = (metodo: string, corpo: unknown): RequestInit => ({ method: metodo,
 
 export const api = {
   // ---- acesso (usuário e senha do Muvo) ----
-  async entrar(username: string, password: string): Promise<Sessao> {
+  /** forcar: entra mesmo com a conta aberta em outro dispositivo, que é desconectado */
+  async entrar(username: string, password: string, forcar = false): Promise<Sessao> {
     const r = await fetch(`${MUVO_API}/api/cardapio/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username, password, force: forcar }),
     })
-    const corpo = (await r.json().catch(() => ({}))) as { token?: string; name?: string; isAdmin?: boolean; error?: string }
+    const corpo = (await r.json().catch(() => ({}))) as { token?: string; name?: string; isAdmin?: boolean; error?: string; code?: string; device?: string }
+    if (r.status === 409 && corpo.code === 'SESSION_ACTIVE') throw new ContaEmUso(corpo.device ?? 'outro dispositivo')
     if (!r.ok || !corpo.token) throw new Error(corpo.error ?? 'Não foi possível entrar')
     const sessao: Sessao = { token: corpo.token, name: corpo.name ?? username, isAdmin: Boolean(corpo.isAdmin) }
     gravarSessao(sessao)
