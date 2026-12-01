@@ -2,7 +2,10 @@ import type { Pedido } from './api'
 
 /** Resumo financeiro e operacional de um dia, calculado a partir da lista de pedidos */
 export interface ResumoDia {
+  /** Pedidos do dia não cancelados, finalizados ou não */
   pedidos: number
+  finalizados: number
+  emAndamento: number
   cancelados: number
   valorVendido: number
   ticketMedio: number
@@ -28,7 +31,9 @@ export function resumoDoDia(pedidos: Pedido[], agora: Date): ResumoDia {
   const deHoje = pedidos.filter((p) => diaDe(p.criado_em) === hoje)
   const ativos = deHoje.filter((p) => p.status !== 'cancelado')
 
-  const valorVendido = ativos.reduce((soma, p) => soma + Number(p.total), 0)
+  // Só vira venda quando o pedido é finalizado; os em andamento aparecem à parte
+  const finalizados = ativos.filter((p) => p.status === 'concluido')
+  const valorVendido = finalizados.reduce((soma, p) => soma + Number(p.total), 0)
   const porModo: ResumoDia['porModo'] = { entrega: 0, retirada: 0, mesa: 0 }
   for (const p of ativos) porModo[p.modo] += 1
 
@@ -38,9 +43,11 @@ export function resumoDoDia(pedidos: Pedido[], agora: Date): ResumoDia {
 
   return {
     pedidos: ativos.length,
+    finalizados: finalizados.length,
+    emAndamento: ativos.length - finalizados.length,
     cancelados: deHoje.length - ativos.length,
     valorVendido,
-    ticketMedio: ativos.length > 0 ? valorVendido / ativos.length : 0,
+    ticketMedio: finalizados.length > 0 ? valorVendido / finalizados.length : 0,
     porModo,
     pixAguardando: { quantidade: pixPendentes.length, valor: pixPendentes.reduce((soma, p) => soma + valorPixEsperado(p), 0) },
     pixRecebido: { quantidade: pixRecebidos.length, valor: pixRecebidos.reduce((soma, p) => soma + valorPixEsperado(p), 0) },

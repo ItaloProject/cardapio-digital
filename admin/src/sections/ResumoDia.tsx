@@ -28,7 +28,10 @@ export function ResumoDia({ pedidos, agora, onConferirExtrato, premium = true }:
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
           <p>
             <strong className="text-lg font-extrabold tabular-nums">{moeda(r.valorVendido)}</strong>{' '}
-            <span className="text-stone-500">vendidos hoje · {r.pedidos} pedido(s)</span>
+            <span className="text-stone-500">
+              vendidos hoje · {r.finalizados} pedido(s)
+              {r.emAndamento > 0 && ` · ${r.emAndamento} em andamento`}
+            </span>
           </p>
           {premium && (
             <p className={cn(r.pixAguardando.quantidade > 0 && 'font-bold text-amber-800')}>
@@ -51,7 +54,7 @@ export function ResumoDia({ pedidos, agora, onConferirExtrato, premium = true }:
 
       {aberto && (
         <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Indicador rotulo="Vendido" valor={moeda(r.valorVendido)} detalhe={r.pedidos > 0 ? `Ticket médio ${moeda(r.ticketMedio)}` : undefined} icone={Receipt} />
+          <Indicador rotulo="Vendido" valor={moeda(r.valorVendido)} detalhe={r.finalizados > 0 ? `Ticket médio ${moeda(r.ticketMedio)}` : 'Só pedidos finalizados'} icone={Receipt} />
           {premium && (
             <>
               <Indicador
@@ -67,7 +70,7 @@ export function ResumoDia({ pedidos, agora, onConferirExtrato, premium = true }:
           <Indicador
             rotulo="Pedidos"
             valor={`${r.pedidos}`}
-            detalhe={`${r.cancelados} cancelado(s) · ${r.porModo.entrega} entrega · ${r.porModo.retirada} retirada · ${r.porModo.mesa} mesa`}
+            detalhe={`${r.emAndamento} em andamento · ${r.cancelados} cancelado(s) · ${r.porModo.entrega} entrega · ${r.porModo.retirada} retirada · ${r.porModo.mesa} mesa`}
             icone={r.porModo.entrega >= r.porModo.retirada + r.porModo.mesa ? Bike : r.porModo.retirada >= r.porModo.mesa ? Store : UtensilsCrossed}
           />
         </div>
