@@ -6,7 +6,7 @@ interface Props {
   categoria: Categoria
   itens: Item[]
   onAbrir: (item: Item, categoria: Categoria) => void
-  onRapido: (item: Item) => void
+  onRapido: (item: Item, categoria: Categoria) => void
 }
 
 export function MenuSection({ categoria, itens, onAbrir, onRapido }: Props) {

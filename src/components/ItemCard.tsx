@@ -43,7 +43,7 @@ interface Props {
   categoria: Categoria
   indice: number
   onAbrir: (item: Item, categoria: Categoria) => void
-  onRapido: (item: Item) => void
+  onRapido: (item: Item, categoria: Categoria) => void
 }
 
 export function ItemCard({ item, categoria, indice, onAbrir, onRapido }: Props) {
@@ -112,7 +112,7 @@ export function ItemCard({ item, categoria, indice, onAbrir, onRapido }: Props) 
               <PopButton
                 size="sm"
                 aria-label={semVariacao ? `Adicionar ${item.nome}` : `Escolher opções de ${item.nome}`}
-                onClick={() => (semVariacao ? onRapido(item) : onAbrir(item, categoria))}
+                onClick={() => (semVariacao ? onRapido(item, categoria) : onAbrir(item, categoria))}
                 className={cn(
                   'absolute -bottom-2 -right-2 rounded-full',
                   semVariacao ? 'size-11 px-0' : 'h-11 px-4 text-sm font-bold',

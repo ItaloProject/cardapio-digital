@@ -95,9 +95,16 @@ export default function App() {
 
   // Item sem variação entra no carrinho com um toque, sem abrir o painel
   const adicionarRapido = useCallback(
-    (item: Item) => {
+    (item: Item, categoria: Categoria) => {
       if (typeof item.preco !== 'number') return
-      adicionar({ nome: item.nome, preco: item.preco, qtd: 1, detalhes: [] })
+      // A escolha é o que vai para o servidor; sem ela o pedido é recusado
+      adicionar({
+        nome: item.nome,
+        preco: item.preco,
+        qtd: 1,
+        detalhes: [],
+        escolha: { categoriaId: categoria.id, itemId: item.id, varKey: 'unico', meioItemId: null, borda: 0, adicionais: [] },
+      })
       mostrarAviso(`1x ${item.nome} adicionado`)
     },
     [adicionar, mostrarAviso],

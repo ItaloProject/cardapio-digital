@@ -26,13 +26,13 @@ export function montarMensagem(linhas: LinhaCarrinho[], dados: DadosPedido, taxa
     .map((l) => {
       const titulo = `${l.qtd}x ${l.nome}${l.variante ? ` (${l.variante})` : ''} — ${brl(l.qtd * l.preco)}`
       const extras = l.detalhes.map((d) => `   • ${d}`)
-      if (l.obs) extras.push(`   📝 ${l.obs}`)
+      if (l.obs) extras.push(`   Obs: ${l.obs}`)
       return [titulo, ...extras].join('\n')
     })
     .join('\n')
 
   const partes = [
-    `*Novo pedido — ${pizzaria.nome}* 🍕`,
+    `*Novo pedido — ${pizzaria.nome}*`,
     '',
     '*Itens*',
     itens,
