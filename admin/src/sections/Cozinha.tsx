@@ -4,7 +4,7 @@ import { api, type Pedido } from '../api'
 import { Botao, cn } from '../ui'
 import { FILA_COZINHA, PRAZO_MINUTOS } from '../status'
 import { horaCurta } from '../format'
-import { imprimirCozinha } from '../impressao'
+import { imprimirCozinha, nomePessoa } from '../impressao'
 
 const ATUALIZA_MS = 15000
 
@@ -101,6 +101,8 @@ export function Cozinha({ slug }: { slug: string }) {
                     </p>
                   </div>
                 </div>
+
+                {nomePessoa(p) && <p className="-mt-1 break-words text-lg font-extrabold">{nomePessoa(p)}</p>}
 
                 <ul className="space-y-2">
                   {p.itens.map((i, idx) => (

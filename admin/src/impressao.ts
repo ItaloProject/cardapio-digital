@@ -26,6 +26,12 @@ function itemHtml(i: Item): string {
   ].join('')
 }
 
+/** Nome de pessoa no pedido. Mesa sem nome informado vem gravada como "Mesa N", que não vale repetir. */
+export function nomePessoa(p: Pick<Pedido, 'modo' | 'cliente'>): string {
+  const nome = p.cliente.nome?.trim() ?? ''
+  return p.modo === 'mesa' && nome === `Mesa ${p.cliente.mesa}` ? '' : nome
+}
+
 /** Comanda de um pedido: vai para a cozinha ou junto com a entrega */
 export function cupomPedido(p: Pedido, loja: string): string {
   const c = p.cliente
@@ -36,7 +42,7 @@ export function cupomPedido(p: Pedido, loja: string): string {
     texto(`${MODO[p.modo]}${p.modo === 'mesa' && c.mesa ? ` ${c.mesa}` : ''}`, 'titulo'),
     p.agendado_para ? texto(`AGENDADO: ${dataHora(p.agendado_para)}`, 'titulo') : '',
     TRACO,
-    c.nome ? texto(`Cliente: ${c.nome}`) : '',
+    nomePessoa(p) ? texto(`Cliente: ${nomePessoa(p)}`, 'obs') : '',
     c.telefone ? texto(`Telefone: ${c.telefone}`) : '',
     p.modo === 'entrega' && c.endereco ? texto(`Endereço: ${c.endereco}`) : '',
     p.modo === 'entrega' && c.referencia ? texto(`Referência: ${c.referencia}`) : '',
@@ -58,7 +64,7 @@ export function cupomCozinha(p: Pedido): string {
     texto(`${MODO[p.modo]}${p.modo === 'mesa' && p.cliente.mesa ? ` ${p.cliente.mesa}` : ''}`, 'titulo'),
     p.agendado_para ? texto(`AGENDADO: ${dataHora(p.agendado_para)}`, 'titulo') : '',
     texto(`Pedido feito em ${dataHora(p.criado_em)}`, 'centro'),
-    p.cliente.nome ? texto(p.cliente.nome, 'centro') : '',
+    nomePessoa(p) ? texto(nomePessoa(p), 'titulo') : '',
     TRACO,
     p.itens
       .map((i) =>
@@ -96,6 +102,7 @@ export function cupomConta(comanda: Comanda, rodadas: RodadaComanda[], loja: str
   return [
     texto(loja, 'loja'),
     texto(`CONTA · MESA ${comanda.mesa}`, 'titulo'),
+    comanda.cliente_nome ? texto(comanda.cliente_nome, 'titulo') : '',
     texto(`Aberta em ${dataHora(comanda.aberta_em)}`, 'centro'),
     texto(`Impressa em ${dataHora(agora)}`, 'centro'),
     TRACO,

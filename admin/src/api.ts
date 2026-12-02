@@ -104,6 +104,8 @@ export interface MembroEquipe {
 export interface Comanda {
   id: string;
   mesa: string;
+  /** Nome de quem está na mesa, quando informado */
+  cliente_nome?: string | null;
   aberta_em: string;
   total: number;
   rodadas: number;
@@ -300,9 +302,12 @@ export const api = {
     const r = await chamar<{ comandas: Comanda[] }>(`/api/cardapio/comandas?slug=${encodeURIComponent(slug)}`);
     return r.comandas;
   },
-  async abrirComanda(slug: string, mesa: string): Promise<Comanda> {
-    const r = await chamar<{ comanda: Comanda }>("/api/cardapio/comandas", json("POST", { slug, mesa }));
+  async abrirComanda(slug: string, mesa: string, nome: string): Promise<Comanda> {
+    const r = await chamar<{ comanda: Comanda }>("/api/cardapio/comandas", json("POST", { slug, mesa, nome }));
     return r.comanda;
+  },
+  async nomearComanda(comandaId: string, nome: string): Promise<{ cliente_nome: string | null }> {
+    return chamar<{ cliente_nome: string | null }>(`/api/cardapio/comandas/${encodeURIComponent(comandaId)}`, json("PATCH", { nome }));
   },
   async detalheComanda(id: string): Promise<{ comanda: Comanda; rodadas: RodadaComanda[] }> {
     return chamar<{ comanda: Comanda; rodadas: RodadaComanda[] }>(`/api/cardapio/comandas/${encodeURIComponent(id)}`);

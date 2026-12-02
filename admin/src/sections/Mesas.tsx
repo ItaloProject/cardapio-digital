@@ -13,6 +13,8 @@ const ATUALIZA_MS = 20000
 export function Mesas({ slug, cardapio, pizzaria }: { slug: string; cardapio: Cardapio; pizzaria: Pizzaria }) {
   const [comandas, setComandas] = useState<Comanda[] | null>(null)
   const [mesa, setMesa] = useState('')
+  const [nomeNovo, setNomeNovo] = useState('')
+  const [nomeAtual, setNomeAtual] = useState('')
   const [erro, setErro] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [atual, setAtual] = useState<Comanda | null>(null)
@@ -40,6 +42,25 @@ export function Mesas({ slug, cardapio, pizzaria }: { slug: string; cardapio: Ca
     }
   }, [slug])
 
+  // O campo acompanha o nome salvo da mesa aberta
+  useEffect(() => setNomeAtual(atual?.cliente_nome ?? ''), [atual?.id, atual?.cliente_nome])
+
+  async function salvarNome(ev: FormEvent) {
+    ev.preventDefault()
+    if (!atual) return
+    setErro('')
+    setOcupado(true)
+    try {
+      const r = await api.nomearComanda(atual.id, nomeAtual)
+      setAtual({ ...atual, cliente_nome: r.cliente_nome })
+      await recarregarLista()
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível salvar o nome')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
   const recarregarLista = () => api.comandas(slug).then(setComandas)
 
   async function abrirMesa(ev: FormEvent) {
@@ -47,8 +68,9 @@ export function Mesas({ slug, cardapio, pizzaria }: { slug: string; cardapio: Ca
     setErro('')
     setOcupado(true)
     try {
-      const nova = await api.abrirComanda(slug, mesa)
+      const nova = await api.abrirComanda(slug, mesa, nomeNovo)
       setMesa('')
+      setNomeNovo('')
       await recarregarLista()
       await selecionar(nova)
     } catch (e) {
@@ -112,6 +134,17 @@ export function Mesas({ slug, cardapio, pizzaria }: { slug: string; cardapio: Ca
 
         <Cartao titulo={`Mesa ${atual.mesa}`} descricao={`Aberta às ${horaCurta(atual.aberta_em)}`} acao={<span className="text-2xl font-extrabold tabular-nums">{moeda(atual.total)}</span>}>
           {erro && <p className="mb-3 text-sm font-semibold text-red-600">{erro}</p>}
+
+          {atual.status === 'aberta' && (
+            <form onSubmit={salvarNome} className="mb-3 flex gap-2">
+              <div className="flex-1">
+                <Texto valor={nomeAtual} onChange={setNomeAtual} placeholder="Nome de quem está na mesa" maxLength={40} />
+              </div>
+              <Botao type="submit" disabled={ocupado || carregandoItens || nomeAtual.trim() === (atual.cliente_nome ?? '')}>
+                Salvar nome
+              </Botao>
+            </form>
+          )}
 
           {carregandoItens ? (
             <p className="text-sm text-stone-500">Carregando itens…</p>
@@ -210,6 +243,9 @@ export function Mesas({ slug, cardapio, pizzaria }: { slug: string; cardapio: Ca
           <div className="flex-1">
             <Texto valor={mesa} onChange={setMesa} placeholder="Número ou nome da mesa" maxLength={20} />
           </div>
+          <div className="flex-1">
+            <Texto valor={nomeNovo} onChange={setNomeNovo} placeholder="Nome do cliente" maxLength={40} />
+          </div>
           <Botao type="submit" disabled={ocupado || !mesa.trim()} className="disabled:border-stone-300 disabled:bg-stone-200 disabled:text-stone-600">
             {ocupado && <Loader2 className="size-4 animate-spin" />}
             Abrir mesa
@@ -229,7 +265,10 @@ export function Mesas({ slug, cardapio, pizzaria }: { slug: string; cardapio: Ca
               <li key={c.id} className="overflow-hidden rounded-xl border border-stone-200">
                 <button type="button" onClick={() => selecionar(c)} className="flex min-h-14 w-full items-center justify-between gap-3 px-3 py-3 text-left text-sm hover:bg-stone-50">
                   <span>
-                    <span className="line-clamp-2 block font-extrabold">Mesa {c.mesa}</span>
+                    <span className="line-clamp-2 block font-extrabold">
+                      Mesa {c.mesa}
+                      {c.cliente_nome ? ` · ${c.cliente_nome}` : ''}
+                    </span>
                     <span className="text-xs text-stone-500">
                       Aberta às {horaCurta(c.aberta_em)} · {c.rodadas} {c.rodadas === 1 ? 'rodada' : 'rodadas'}
                     </span>
