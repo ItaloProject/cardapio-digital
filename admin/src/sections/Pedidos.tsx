@@ -6,7 +6,7 @@ import { NovoPedido } from './NovoPedido'
 import { Botao, Cartao, cn } from '../ui'
 import { lerOfx, type Credito } from '../ofx'
 import { ResumoDia } from './ResumoDia'
-import { AVISO_BLOQUEIO, cupomPedido, imprimirCupom } from '../impressao'
+import { AVISO_BLOQUEIO, cupomPedido, imprimirCozinha, imprimirCupom } from '../impressao'
 import { valorPixEsperado } from '../resumo'
 import { horaCurta, moeda } from '../format'
 import { ABERTOS, PRAZO_MINUTOS, STATUS, proximos } from '../status'
@@ -840,12 +840,15 @@ function PedidoCard({
           ) : (
             <span />
           )}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
             <button type="button" onClick={copiar} className="font-bold text-stone-500 hover:underline">
               {copiado === 'copiado' ? 'Copiado!' : copiado === 'falhou' ? 'Não copiou' : 'Copiar comanda'}
             </button>
             <button type="button" onClick={() => imprimirComanda(p, loja)} className="font-bold text-stone-500 hover:underline">
               Imprimir
+            </button>
+            <button type="button" onClick={() => imprimirCozinha(p)} className="font-bold text-stone-500 hover:underline">
+              Via cozinha
             </button>
             {premium && p.pagamento === 'Pix' && p.pagamento_status === 'pago' && (
               <Botao variante="padrao" disabled={ocupado} onClick={() => onPix(false)} className="h-9 px-3 text-xs">

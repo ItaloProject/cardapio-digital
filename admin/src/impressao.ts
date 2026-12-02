@@ -50,6 +50,32 @@ export function cupomPedido(p: Pedido, loja: string): string {
   ].join('')
 }
 
+/** Via da cozinha: o que preparar, em letra grande, sem preços, endereço ou pagamento */
+export function cupomCozinha(p: Pedido): string {
+  return [
+    texto('COZINHA', 'centro'),
+    texto(`#${p.numero}`, 'numero'),
+    texto(`${MODO[p.modo]}${p.modo === 'mesa' && p.cliente.mesa ? ` ${p.cliente.mesa}` : ''}`, 'titulo'),
+    p.agendado_para ? texto(`AGENDADO: ${dataHora(p.agendado_para)}`, 'titulo') : '',
+    texto(`Pedido feito em ${dataHora(p.criado_em)}`, 'centro'),
+    p.cliente.nome ? texto(p.cliente.nome, 'centro') : '',
+    TRACO,
+    p.itens
+      .map((i) =>
+        [
+          texto(`${i.qtd}x ${i.nome}${i.variante ? ` (${i.variante})` : ''}`, 'prato'),
+          ...i.detalhes.map((d) => texto(d, 'extra')),
+          i.obs ? texto(`OBS: ${i.obs}`, 'alerta') : '',
+        ].join(''),
+      )
+      .join(TRACO),
+  ].join('')
+}
+
+export function imprimirCozinha(p: Pedido) {
+  if (!imprimirCupom(`Cozinha #${p.numero}`, cupomCozinha(p))) window.alert(AVISO_BLOQUEIO)
+}
+
 /** Junta o que se repete entre as rodadas, para a conta sair curta */
 export function juntarItens(rodadas: RodadaComanda[]): Item[] {
   const juntos = new Map<string, Item>()
@@ -94,7 +120,11 @@ html,body{margin:0;padding:0;background:#fff}
 .cupom .item{font-size:13px;margin-top:3px}
 .cupom .sub{padding-left:3ch}
 .cupom .obs{font-weight:700}
-.cupom .total{font-size:16px;font-weight:700}`
+.cupom .total{font-size:16px;font-weight:700}
+.cupom .numero{text-align:center;font-size:30px;font-weight:700;line-height:1.1}
+.cupom .prato{font-size:17px;font-weight:700;line-height:1.25}
+.cupom .extra{font-size:14px;padding-left:2ch}
+.cupom .alerta{font-size:15px;font-weight:700;border:2px solid #000;padding:2px 4px;margin-top:4px}`
 
 /** Abre a janela de impressão. Devolve false se o navegador bloqueou a janela. */
 export function imprimirCupom(titulo: string, corpo: string): boolean {

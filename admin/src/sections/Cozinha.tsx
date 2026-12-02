@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
+import { Printer } from 'lucide-react'
 import { api, type Pedido } from '../api'
 import { Botao, cn } from '../ui'
 import { FILA_COZINHA, PRAZO_MINUTOS } from '../status'
 import { horaCurta } from '../format'
+import { imprimirCozinha } from '../impressao'
 
 const ATUALIZA_MS = 15000
 
@@ -124,14 +126,14 @@ export function Cozinha({ slug }: { slug: string }) {
                   </div>
                 )}
 
-                <Botao
-                  variante="primario"
-                  disabled={trocando === p.id}
-                  onClick={() => avancar(p, proximo.status)}
-                  className="mt-auto min-h-14 w-full text-lg"
-                >
-                  {proximo.rotulo}
-                </Botao>
+                <div className="mt-auto flex gap-2">
+                  <Botao onClick={() => imprimirCozinha(p)} aria-label={`Imprimir pedido ${p.numero}`} className="min-h-14 px-4">
+                    <Printer className="size-5" />
+                  </Botao>
+                  <Botao variante="primario" disabled={trocando === p.id} onClick={() => avancar(p, proximo.status)} className="min-h-14 flex-1 text-lg">
+                    {proximo.rotulo}
+                  </Botao>
+                </div>
               </article>
             )
           })}
