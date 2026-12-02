@@ -6,6 +6,7 @@ import { NovoPedido } from './NovoPedido'
 import { Botao, Cartao, cn } from '../ui'
 import { lerOfx, type Credito } from '../ofx'
 import { ResumoDia } from './ResumoDia'
+import { AVISO_BLOQUEIO, cupomPedido, imprimirCupom } from '../impressao'
 import { valorPixEsperado } from '../resumo'
 import { horaCurta, moeda } from '../format'
 import { ABERTOS, PRAZO_MINUTOS, STATUS, proximos } from '../status'
@@ -584,7 +585,7 @@ export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram, premium = tru
       ) : (
         <div className="grid justify-start gap-3 grid-cols-[repeat(auto-fill,minmax(280px,320px))]">
           {visiveis.map((p) => (
-            <PedidoCard key={p.id} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s, m) => mudar(p, s, m)} onPix={(pago) => marcarPix(p, pago)} entregadores={entregadores} onEntregador={(id) => definirEntregador(p, id)} premium={premium} />
+            <PedidoCard key={p.id} loja={pizzaria.nome} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s, m) => mudar(p, s, m)} onPix={(pago) => marcarPix(p, pago)} entregadores={entregadores} onEntregador={(id) => definirEntregador(p, id)} premium={premium} />
           ))}
         </div>
       )}
@@ -598,7 +599,7 @@ export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram, premium = tru
               {pedidos
                 .filter((p) => p.status === 'recebido' && !recente(p))
                 .map((p) => (
-                  <PedidoCard key={p.id} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s, m) => mudar(p, s, m)} onPix={(pago) => marcarPix(p, pago)} entregadores={entregadores} onEntregador={(id) => definirEntregador(p, id)} premium={premium} />
+                  <PedidoCard key={p.id} loja={pizzaria.nome} pedido={p} agora={agora} ocupado={trocando === p.id} onMudar={(s, m) => mudar(p, s, m)} onPix={(pago) => marcarPix(p, pago)} entregadores={entregadores} onEntregador={(id) => definirEntregador(p, id)} premium={premium} />
                 ))}
             </div>
           )}
@@ -643,17 +644,13 @@ async function copiarComanda(p: Pedido): Promise<boolean> {
   }
 }
 
-function imprimirComanda(p: Pedido) {
-  const janela = window.open('', '_blank', 'width=320,height=640')
-  if (!janela) return
-  const texto = textoComanda(p).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  janela.document.write(`<!doctype html><title>Comanda #${p.numero}</title><pre style="font:14px/1.4 monospace;white-space:pre-wrap;margin:8px">${texto}</pre>`)
-  janela.document.close()
-  janela.print()
+function imprimirComanda(p: Pedido, loja: string) {
+  if (!imprimirCupom(`Comanda #${p.numero}`, cupomPedido(p, loja))) window.alert(AVISO_BLOQUEIO)
 }
 
 /** Cartão do pedido, enxuto: próxima ação e Pix à vista, com os detalhes sempre visíveis */
 function PedidoCard({
+  loja,
   pedido: p,
   agora,
   ocupado,
@@ -663,6 +660,7 @@ function PedidoCard({
   onEntregador,
   premium,
 }: {
+  loja: string
   pedido: Pedido
   agora: number
   ocupado: boolean
@@ -846,7 +844,7 @@ function PedidoCard({
             <button type="button" onClick={copiar} className="font-bold text-stone-500 hover:underline">
               {copiado === 'copiado' ? 'Copiado!' : copiado === 'falhou' ? 'Não copiou' : 'Copiar comanda'}
             </button>
-            <button type="button" onClick={() => imprimirComanda(p)} className="font-bold text-stone-500 hover:underline">
+            <button type="button" onClick={() => imprimirComanda(p, loja)} className="font-bold text-stone-500 hover:underline">
               Imprimir
             </button>
             {premium && p.pagamento === 'Pix' && p.pagamento_status === 'pago' && (

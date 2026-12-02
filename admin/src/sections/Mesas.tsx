@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowLeft, ChevronRight, Loader2, Plus } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Loader2, Plus, Printer } from 'lucide-react'
 import type { Cardapio, Pizzaria } from '@/types'
 import { api, type Comanda, type RodadaComanda } from '../api'
 import { horaCurta, moeda } from '../format'
 import { Botao, Campo, Cartao, Texto, entrada } from '../ui'
 import { NovoPedido } from './NovoPedido'
+import { AVISO_BLOQUEIO, cupomConta, imprimirCupom } from '../impressao'
 
 const ATUALIZA_MS = 20000
 
@@ -96,6 +97,10 @@ export function Mesas({ slug, cardapio, pizzaria }: { slug: string; cardapio: Ca
     }
   }
 
+  function imprimirConta(c: Comanda, ativas: RodadaComanda[]) {
+    setErro(imprimirCupom(`Conta da mesa ${c.mesa}`, cupomConta(c, ativas, pizzaria.nome)) ? '' : AVISO_BLOQUEIO)
+  }
+
   // Mesa aberta: itens e fechamento
   if (atual) {
     const ativas = rodadas.filter((r) => r.status !== 'cancelado')
@@ -130,6 +135,12 @@ export function Mesas({ slug, cardapio, pizzaria }: { slug: string; cardapio: Ca
                 </li>
               ))}
             </ul>
+          )}
+
+          {!carregandoItens && ativas.length > 0 && (
+            <Botao onClick={() => imprimirConta(atual, ativas)} className="mt-4 w-full">
+              <Printer className="size-4" /> Imprimir conta
+            </Botao>
           )}
 
           {atual.status === 'aberta' && (
