@@ -47,8 +47,6 @@ export function cupomPedido(p: Pedido, loja: string): string {
     linha('TOTAL', moeda(p.total), 'total'),
     texto(`Pagamento: ${p.pagamento}${p.troco ? ` (troco para ${p.troco})` : ''}`),
     p.pagamento === 'Pix' ? texto(p.pagamento_status === 'pago' ? 'PIX PAGO' : `PIX A RECEBER: ${moeda(valorPixEsperado(p))}`, 'obs') : '',
-    TRACO,
-    texto('Não é documento fiscal', 'centro'),
   ].join('')
 }
 
@@ -80,7 +78,6 @@ export function cupomConta(comanda: Comanda, rodadas: RodadaComanda[], loja: str
     linha('TOTAL', moeda(comanda.total), 'total'),
     TRACO,
     texto('Conferência de consumo', 'centro'),
-    texto('Não é documento fiscal', 'centro'),
   ].join('')
 }
 
