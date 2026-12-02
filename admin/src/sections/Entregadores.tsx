@@ -18,6 +18,7 @@ export function Entregadores({ slug }: { slug: string }) {
   const [editandoId, setEditandoId] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
+  const [excluindoId, setExcluindoId] = useState<string | null>(null)
 
   useEffect(() => {
     let ativo = true
@@ -74,6 +75,21 @@ export function Entregadores({ slug }: { slug: string }) {
     }
   }
 
+  async function excluir(e: Entregador) {
+    setOcupado(true)
+    setErro('')
+    try {
+      await api.excluirEntregador(slug, e.id)
+      if (editandoId === e.id) cancelar()
+      setExcluindoId(null)
+      await recarregar()
+    } catch (err) {
+      setErro(err instanceof Error ? err.message : 'Não foi possível excluir o entregador')
+    } finally {
+      setOcupado(false)
+    }
+  }
+
   return (
     <div className="space-y-5">
       <Cartao titulo={editandoId ? 'Editar entregador' : 'Novo entregador'} descricao="Quem sai com as entregas. Desativado não aparece para novos pedidos.">
@@ -122,19 +138,34 @@ export function Entregadores({ slug }: { slug: string }) {
             {lista.map((e) => {
               const veiculo = VEICULOS.find((v) => v.id === (e.veiculo ?? ''))?.rotulo
               return (
-                <li key={e.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-sm">
                   <div className="min-w-0">
                     <p className={cn('font-bold', !e.ativo && 'text-stone-400 line-through')}>{e.nome}</p>
                     <p className="text-xs text-stone-500">{[veiculo, e.telefone].filter(Boolean).join(' · ') || 'Sem veículo nem telefone'}</p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Botao variante="fantasma" onClick={() => editar(e)}>
-                      Editar
-                    </Botao>
-                    <Botao variante={e.ativo ? 'padrao' : 'primario'} disabled={ocupado} onClick={() => alternarAtivo(e)}>
-                      {e.ativo ? 'Desativar' : 'Ativar'}
-                    </Botao>
-                  </div>
+                  {excluindoId === e.id ? (
+                    <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
+                      <span className="text-xs text-stone-600">Excluir de vez? Pedidos antigos ficam sem o nome.</span>
+                      <Botao variante="fantasma" onClick={() => setExcluindoId(null)}>
+                        Não
+                      </Botao>
+                      <Botao variante="perigo" disabled={ocupado} onClick={() => excluir(e)}>
+                        Sim, excluir
+                      </Botao>
+                    </div>
+                  ) : (
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                      <Botao variante="fantasma" onClick={() => editar(e)}>
+                        Editar
+                      </Botao>
+                      <Botao variante={e.ativo ? 'padrao' : 'primario'} disabled={ocupado} onClick={() => alternarAtivo(e)}>
+                        {e.ativo ? 'Desativar' : 'Ativar'}
+                      </Botao>
+                      <Botao variante="perigo" disabled={ocupado} onClick={() => setExcluindoId(e.id)}>
+                        Excluir
+                      </Botao>
+                    </div>
+                  )}
                 </li>
               )
             })}

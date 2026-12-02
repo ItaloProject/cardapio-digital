@@ -340,6 +340,9 @@ export const api = {
   async editarEntregador(slug: string, id: string, dados: Partial<DadosEntregador> & { ativo?: boolean }) {
     await chamar('/api/cardapio/entregadores', json('PATCH', { slug, id, ...dados }));
   },
+  async excluirEntregador(slug: string, id: string) {
+    await chamar('/api/cardapio/entregadores', json('DELETE', { slug, id }));
+  },
   async definirEntregador(pedidoId: string, entregadorId: string | null) {
     await chamar(`/api/cardapio/pedidos/${encodeURIComponent(pedidoId)}`, json('PATCH', { entregadorId }));
   },
