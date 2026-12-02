@@ -82,6 +82,99 @@ export function imprimirCozinha(p: Pedido) {
   if (!imprimirCupom(`Cozinha #${p.numero}`, cupomCozinha(p))) window.alert(AVISO_BLOQUEIO)
 }
 
+/** Valor digitado no campo de troco ("100", "R$ 1.000,50"); null quando não dá para ler */
+export function lerValor(texto: string): number | null {
+  const limpo = texto.replace(/r\$|\s/gi, '')
+  const normal = limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : /^\d+\.\d{1,2}$/.test(limpo) ? limpo : limpo.replace(/\./g, '')
+  return /^\d+(\.\d+)?$/.test(normal) ? Number(normal) : null
+}
+
+export interface Cobranca {
+  tipo: 'pago' | 'pix' | 'dinheiro' | 'cartao' | 'outro'
+  /** Quanto o entregador precisa receber (ou confirmar, no Pix) */
+  valor: number
+  levarTroco: number
+  avisos: string[]
+}
+
+/** O que o entregador tem de fazer na porta */
+export function cobranca(p: Pedido): Cobranca {
+  const total = Number(p.total)
+  if (p.pagamento_status === 'pago') return { tipo: 'pago', valor: 0, levarTroco: 0, avisos: ['JÁ PAGO - NÃO COBRAR'] }
+  if (p.pagamento === 'Pix') {
+    const valor = valorPixEsperado(p)
+    return { tipo: 'pix', valor, levarTroco: 0, avisos: [`PIX NÃO CONFIRMADO: ${moeda(valor)}`, 'Confirmar antes de entregar'] }
+  }
+  const cobrar = `COBRAR ${moeda(total)}`
+  if (/dinheiro/i.test(p.pagamento)) {
+    const pagaCom = p.troco ? lerValor(p.troco) : null
+    if (pagaCom !== null && pagaCom > total) {
+      const levar = Math.round((pagaCom - total) * 100) / 100
+      return { tipo: 'dinheiro', valor: total, levarTroco: levar, avisos: [cobrar, `LEVAR TROCO ${moeda(levar)}`, `Cliente paga com ${moeda(pagaCom)}`] }
+    }
+    return { tipo: 'dinheiro', valor: total, levarTroco: 0, avisos: [cobrar, 'Dinheiro', ...(p.troco && pagaCom === null ? [`Troco: ${p.troco}`] : [])] }
+  }
+  if (/cart/i.test(p.pagamento)) return { tipo: 'cartao', valor: total, levarTroco: 0, avisos: [cobrar, 'LEVAR MAQUININHA', p.pagamento] }
+  return { tipo: 'outro', valor: total, levarTroco: 0, avisos: [cobrar, p.pagamento] }
+}
+
+const avisosHtml = (c: Cobranca) => texto(c.avisos[0], 'alerta') + c.avisos.slice(1).map((a) => texto(a, 'titulo')).join('')
+
+const enderecoHtml = (p: Pedido) =>
+  [
+    texto(nomePessoa(p) || 'Cliente sem nome', 'prato'),
+    texto(p.cliente.endereco || 'Sem endereço', 'prato'),
+    p.cliente.referencia ? texto(`Ref.: ${p.cliente.referencia}`, 'extra') : '',
+    p.cliente.telefone ? texto(`Tel.: ${p.cliente.telefone}`, 'extra') : '',
+  ].join('')
+
+const conferirHtml = (p: Pedido) => p.itens.map((i) => texto(`[ ] ${i.qtd}x ${i.nome}${i.variante ? ` (${i.variante})` : ''}`)).join('')
+
+/** Via do entregador: para onde ir, o que levar e quanto cobrar */
+export function cupomEntregador(p: Pedido, loja: string): string {
+  return [
+    texto(loja, 'loja'),
+    texto('VIA DO ENTREGADOR', 'centro'),
+    texto(`#${p.numero}`, 'numero'),
+    p.entregador_nome ? texto(`Entregador: ${p.entregador_nome}`, 'centro') : '',
+    p.agendado_para ? texto(`AGENDADO: ${dataHora(p.agendado_para)}`, 'titulo') : '',
+    TRACO,
+    enderecoHtml(p),
+    TRACO,
+    conferirHtml(p),
+    TRACO,
+    linha('TOTAL', moeda(p.total), 'total'),
+    avisosHtml(cobranca(p)),
+  ].join('')
+}
+
+/** Uma folha para a saída com vários pedidos, com o acerto na volta */
+export function cupomRoteiro(pedidos: Pedido[], loja: string, entregador = '', agora = new Date()): string {
+  const contas = pedidos.map(cobranca)
+  const soma = (tipos: Cobranca['tipo'][]) => contas.filter((c) => tipos.includes(c.tipo)).reduce((s, c) => s + c.valor, 0)
+  const troco = contas.reduce((s, c) => s + c.levarTroco, 0)
+  const pix = soma(['pix'])
+  const outros = soma(['outro'])
+  return [
+    texto(loja, 'loja'),
+    texto('ROTEIRO DE ENTREGA', 'titulo'),
+    entregador ? texto(entregador, 'titulo') : '',
+    texto(`${dataHora(agora)} · ${pedidos.length} pedido(s)`, 'centro'),
+    ...pedidos.map((p, n) => [TRACO, texto(`${n + 1}) PEDIDO #${p.numero}`, 'titulo'), enderecoHtml(p), conferirHtml(p), linha('Total', moeda(p.total), 'item'), avisosHtml(contas[n])].join('')),
+    TRACO,
+    texto('ACERTO NA VOLTA', 'titulo'),
+    linha('Dinheiro a receber', moeda(soma(['dinheiro']))),
+    linha('Na maquininha', moeda(soma(['cartao']))),
+    pix > 0 ? linha('Pix a confirmar', moeda(pix)) : '',
+    outros > 0 ? linha('Outras formas', moeda(outros)) : '',
+    linha('Troco para levar', moeda(troco), 'total'),
+  ].join('')
+}
+
+export function imprimirEntregador(p: Pedido, loja: string) {
+  if (!imprimirCupom(`Entregador #${p.numero}`, cupomEntregador(p, loja))) window.alert(AVISO_BLOQUEIO)
+}
+
 /** Junta o que se repete entre as rodadas, para a conta sair curta */
 export function juntarItens(rodadas: RodadaComanda[]): Item[] {
   const juntos = new Map<string, Item>()

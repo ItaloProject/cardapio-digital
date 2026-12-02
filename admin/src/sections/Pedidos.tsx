@@ -6,7 +6,8 @@ import { NovoPedido } from './NovoPedido'
 import { Botao, Cartao, cn } from '../ui'
 import { lerOfx, type Credito } from '../ofx'
 import { ResumoDia } from './ResumoDia'
-import { AVISO_BLOQUEIO, cupomPedido, imprimirCozinha, imprimirCupom } from '../impressao'
+import { AVISO_BLOQUEIO, cupomPedido, imprimirCozinha, imprimirCupom, imprimirEntregador } from '../impressao'
+import { Roteiro } from './Roteiro'
 import { valorPixEsperado } from '../resumo'
 import { horaCurta, moeda } from '../format'
 import { ABERTOS, PRAZO_MINUTOS, STATUS, proximos } from '../status'
@@ -115,6 +116,7 @@ export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram, premium = tru
   const [trocando, setTrocando] = useState<string | null>(null)
   const [erro, setErro] = useState('')
   const [entregadores, setEntregadores] = useState<Entregador[]>([])
+  const [roteiroAberto, setRoteiroAberto] = useState(false)
   useEffect(() => {
     let ativo = true
     api
@@ -398,6 +400,7 @@ export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram, premium = tru
         />
       )}
       <ResumoDia pedidos={pedidos} agora={new Date(agora)} onConferirExtrato={() => arquivoRef.current?.click()} premium={premium} />
+      {roteiroAberto && <Roteiro pedidos={pedidos} entregadores={entregadores} loja={pizzaria.nome} onFechar={() => setRoteiroAberto(false)} />}
       {chegada && (
         <div role="status" aria-live="polite" className="fixed inset-x-4 top-20 z-50 flex items-center justify-between gap-3 rounded-2xl bg-acc px-4 py-3 text-white shadow-xl sm:inset-x-auto sm:right-8 sm:w-96">
           <div className="min-w-0">
@@ -454,6 +457,9 @@ export function Pedidos({ slug, cardapio, pizzaria, onVerTelegram, premium = tru
               if (arquivo) importarExtrato(arquivo)
             }}
           />
+          <Botao variante="padrao" onClick={() => setRoteiroAberto((v) => !v)} aria-expanded={roteiroAberto}>
+            <Bike className="size-4" /> Roteiro
+          </Botao>
           {premium && (
             <>
             <Botao variante="padrao" onClick={() => setNovoAberto(true)}>
@@ -850,6 +856,11 @@ function PedidoCard({
             <button type="button" onClick={() => imprimirCozinha(p)} className="font-bold text-stone-500 hover:underline">
               Via cozinha
             </button>
+            {p.modo === 'entrega' && (
+              <button type="button" onClick={() => imprimirEntregador(p, loja)} className="font-bold text-stone-500 hover:underline">
+                Via entregador
+              </button>
+            )}
             {premium && p.pagamento === 'Pix' && p.pagamento_status === 'pago' && (
               <Botao variante="padrao" disabled={ocupado} onClick={() => onPix(false)} className="h-9 px-3 text-xs">
                 Desfazer Pix
