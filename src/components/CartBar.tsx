@@ -18,9 +18,9 @@ export function CartBar({ onAbrir }: { onAbrir: () => void }) {
         >
           <button
             onClick={onAbrir}
-            className="mx-auto flex w-full max-w-lg items-center gap-3 rounded-2xl bg-brand px-4 py-3.5 text-white shadow-2xl shadow-brand/40 transition active:scale-[0.98]"
+            className="mx-auto flex w-full max-w-lg items-center gap-3 rounded-2xl bg-brand px-4 py-3.5 text-on-brand shadow-2xl shadow-brand/40 transition active:scale-[0.98]"
           >
-            <span className="relative grid size-10 place-items-center rounded-xl bg-white/20">
+            <span className="relative grid size-10 place-items-center rounded-xl bg-on-brand/20">
               <ShoppingBag className="size-5" />
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.span
@@ -28,7 +28,7 @@ export function CartBar({ onAbrir }: { onAbrir: () => void }) {
                   initial={{ scale: 0.3 }}
                   animate={{ scale: 1 }}
                   transition={{ type: 'spring', stiffness: 600, damping: 14 }}
-                  className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-white text-[11px] font-extrabold text-brand"
+                  className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-on-brand text-[11px] font-extrabold text-brand"
                 >
                   {quantidade}
                 </motion.span>

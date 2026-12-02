@@ -5,6 +5,7 @@
 :root {
   /* paleta alinhada à marca Muvo: tinta quase preta, papel branco e o vermelho do fundo */
   --brand: #d62d20;
+  --on-brand: #ffffff;
   --bg: #f5f5f3;
   --fg: #161819;
   --card: #ffffff;
@@ -26,6 +27,7 @@
 
 @theme inline {
   --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
   --color-brand-dark: color-mix(in srgb, var(--brand), black 32%);
   --color-brand-soft: color-mix(in srgb, var(--brand) 11%, transparent);
   --color-background: var(--bg);

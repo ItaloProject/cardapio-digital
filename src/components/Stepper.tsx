@@ -40,7 +40,7 @@ export function Stepper({ valor, onChange, min = 1, className, compacto }: Props
         type="button"
         aria-label="Aumentar"
         onClick={() => onChange(valor + 1)}
-        className={cn('grid place-items-center rounded-full bg-brand text-white transition active:scale-90', tam)}
+        className={cn('grid place-items-center rounded-full bg-brand text-on-brand transition active:scale-90', tam)}
       >
         <Plus className="size-4" />
       </button>

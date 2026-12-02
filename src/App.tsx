@@ -11,7 +11,7 @@ import { useCarrinho } from '@/context/cart'
 import { StickyNav } from '@/components/StickyNav'
 import { useTheme } from '@/hooks/useTheme'
 import { cardapio, pizzaria, TAGS } from '@/lib/data'
-import { cn, normalizar } from '@/lib/utils'
+import { cn, marcaSomeNoEscuro, normalizar } from '@/lib/utils'
 import type { Categoria, Item, Tag } from '@/types'
 
 export default function App() {
@@ -28,10 +28,17 @@ export default function App() {
 
   // identidade da pizzaria: cor da marca, título da aba
   useEffect(() => {
-    document.documentElement.style.setProperty('--brand', pizzaria.tema.cor)
     document.title = `${pizzaria.nome} · Cardápio`
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', pizzaria.tema.cor)
   }, [])
+
+  // no tema escuro, uma marca quase preta vira botão claro com texto escuro
+  useEffect(() => {
+    const inverter = escuro && marcaSomeNoEscuro(pizzaria.tema.cor)
+    const raiz = document.documentElement.style
+    raiz.setProperty('--brand', inverter ? '#f2f2f0' : pizzaria.tema.cor)
+    raiz.setProperty('--on-brand', inverter ? '#161819' : '#ffffff')
+  }, [escuro])
 
   const tagsExistentes = useMemo(() => {
     const set = new Set<Tag>()
@@ -122,7 +129,7 @@ export default function App() {
         onClick={() => setFiltro(on ? null : t)}
         className={cn(
           'inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 px-3.5 py-1.5 text-sm font-bold transition-colors',
-          on ? 'border-brand bg-brand text-white' : 'border-line bg-card hover:border-brand/40',
+          on ? 'border-brand bg-brand text-on-brand' : 'border-line bg-card hover:border-brand/40',
         )}
       >
         <span aria-hidden>{TAGS[t].emoji}</span>
@@ -178,7 +185,7 @@ export default function App() {
                   setBusca('')
                   setFiltro(null)
                 }}
-                className="mt-4 rounded-full bg-brand px-5 py-2.5 font-bold text-white active:scale-95"
+                className="mt-4 rounded-full bg-brand px-5 py-2.5 font-bold text-on-brand active:scale-95"
               >
                 Limpar busca
               </button>

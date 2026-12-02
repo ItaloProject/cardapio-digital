@@ -125,7 +125,7 @@ export function ItemCard({ item, categoria, indice, onAbrir, onRapido }: Props) 
             {noCarrinho > 0 && (
               <span
                 aria-label={`${noCarrinho} no carrinho`}
-                className="absolute -left-2 -top-2 grid h-6 min-w-6 place-items-center rounded-full bg-white px-1.5 text-xs font-extrabold text-brand shadow-md ring-2 ring-brand"
+                className="absolute -left-2 -top-2 grid h-6 min-w-6 place-items-center rounded-full bg-on-brand px-1.5 text-xs font-extrabold text-brand shadow-md ring-2 ring-brand"
               >
                 {noCarrinho}
               </span>

@@ -148,7 +148,7 @@ export function PedidoPage({ id }: { id: string }) {
   return (
     <div className="mx-auto min-h-dvh max-w-md px-5 pb-10 pt-6">
       {aviso && (
-        <div role="status" className="fixed inset-x-4 top-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-brand px-4 py-3 text-sm font-bold text-white shadow-xl">
+        <div role="status" className="fixed inset-x-4 top-4 z-50 mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl bg-brand px-4 py-3 text-sm font-bold text-on-brand shadow-xl">
           <span>{aviso}</span>
           <button type="button" aria-label="Fechar aviso" onClick={() => setAviso(null)} className="shrink-0 rounded-lg px-2 py-1 hover:bg-white/15">
             ×

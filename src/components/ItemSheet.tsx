@@ -36,7 +36,7 @@ function Linha({ ativo, onClick, titulo, detalhe, preco }: { ativo: boolean; onC
       <span className={cn('grid size-5 shrink-0 place-items-center rounded-full border-2 transition-colors', ativo ? 'border-brand bg-brand' : 'border-muted-foreground/40')}>
         {ativo && (
           <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 22 }}>
-            <Check className="size-3 text-white" strokeWidth={4} />
+            <Check className="size-3 text-on-brand" strokeWidth={4} />
           </motion.span>
         )}
       </span>

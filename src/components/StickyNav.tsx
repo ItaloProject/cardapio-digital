@@ -85,7 +85,7 @@ export function StickyNav({ categorias, ativa, onSelecionar, busca, onBusca, fil
                 onClick={() => onSelecionar(cat.id)}
                 className={cn(
                   'shrink-0 rounded-full px-4 py-2.5 min-h-11 text-sm font-bold transition-colors',
-                  on ? 'bg-brand text-white shadow-md shadow-brand/30' : 'text-foreground/75 hover:text-foreground',
+                  on ? 'bg-brand text-on-brand shadow-md shadow-brand/30' : 'text-foreground/75 hover:text-foreground',
                 )}
               >
                 <span className="mr-1.5">{cat.emoji}</span>
